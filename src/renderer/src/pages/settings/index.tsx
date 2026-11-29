@@ -74,7 +74,7 @@ function Settings(): React.JSX.Element {
             ))}
           </div>
         </div>
-        <div className="flex-1 h-full overflow-y-auto">{renderTabContent()}</div>
+        <div className="flex-1 h-full overflow-y-auto relative">{renderTabContent()}</div>
       </div>
     </div>
   )

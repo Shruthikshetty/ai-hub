@@ -1,7 +1,13 @@
-import { Modality, modelCapabilitiesSchema, ModelGetSchema } from '@common/db-schemas/model.schema'
+import {
+  imageOptionsSchema,
+  Modality,
+  modelCapabilitiesSchema,
+  ModelGetSchema
+} from '@common/db-schemas/model.schema'
 import { Button } from '@renderer/components/ui/button'
 import { handleStringChange } from '@renderer/lib/form.utils'
 import {
+  imageOptionsFormSchema,
   modelFormValidationSchema,
   ModelFormValidationSchemaType
 } from '@renderer/schemas/model-validation.schema'
@@ -10,13 +16,15 @@ import { ArrowLeft, Check, Trash2 } from 'lucide-react'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from './ui/field'
 import { Input } from './ui/input'
 import { useFetchProviders } from '@renderer/services/provider'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 import { Textarea } from './ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
 import { MODALITIES } from '@common/constants/models.constants'
 import { MODEL_CAPABILITY_OPTIONS, ORIGIN_PROVIDERS } from '@renderer/constants/screen.constants'
 import { useAddModel } from '@renderer/services/model'
+import { MultiInput } from './multi-input'
+import { Switch } from './ui/switch'
 
 type AddModelFormProps = {
   onBack: () => void
@@ -30,6 +38,7 @@ type AddModelFormProps = {
 function AddModelForm({ onBack, type = 'ADD' }: AddModelFormProps) {
   // add custom model mutation
   const { mutate: addModel } = useAddModel()
+  const [imageDimensionMode, setImageDimensionMode] = useState<'sizes' | 'aspectRatios'>('sizes')
 
   // model form
   const form = useForm({
@@ -41,11 +50,21 @@ function AddModelForm({ onBack, type = 'ADD' }: AddModelFormProps) {
       description: null,
       providerId: '',
       originProvider: 'custom',
-      capabilities: modelCapabilitiesSchema.parse({})
+      capabilities: modelCapabilitiesSchema.parse({}),
+      imageOptions: null
     } as ModelFormValidationSchemaType,
     validators: { onSubmit: modelFormValidationSchema },
     onSubmit: async ({ value }) => {
       if (type === 'ADD') {
+        const hasImageOutput = value.outputs.includes('image')
+        const parsedImageOptions =
+          hasImageOutput && value.imageOptions
+            ? imageOptionsSchema.parse({
+                ...value.imageOptions,
+                providerParamKey: value.imageOptions.aspectRatios?.length ? 'aspectRatio' : 'size'
+              })
+            : null
+
         addModel(
           {
             name: value.name,
@@ -57,7 +76,7 @@ function AddModelForm({ onBack, type = 'ADD' }: AddModelFormProps) {
             canonicalId: `${value.providerId}/${value.id}`,
             originProvider: value.originProvider,
             capabilities: modelCapabilitiesSchema.parse(value.capabilities),
-            imageOptions: null,
+            imageOptions: parsedImageOptions,
             ttsOptions: null,
             videoOptions: null
           },
@@ -366,6 +385,119 @@ function AddModelForm({ onBack, type = 'ADD' }: AddModelFormProps) {
               )
             }}
           </form.Field>
+          {/* image options (only shown when outputs includes 'image') */}
+          <form.Subscribe selector={(state) => state.values.outputs.includes('image')}>
+            {(hasImageOutput) =>
+              hasImageOutput ? (
+                <form.Field name="imageOptions">
+                  {(field) => {
+                    const current = field.state.value ?? imageOptionsFormSchema.parse({})
+                    const isInvalid = field.state.meta.errors.length > 0
+
+                    return (
+                      <>
+                        <h3 className="text-sm font-medium">Image Options</h3>
+                        {/* size or aspect ratio selector */}
+                        <ToggleGroup
+                          type="single"
+                          variant="outline"
+                          value={imageDimensionMode}
+                          onValueChange={(mode) => {
+                            if (!mode) return
+                            const nextMode = mode as 'sizes' | 'aspectRatios'
+                            setImageDimensionMode(nextMode)
+                            field.handleChange({
+                              ...current,
+                              sizes: nextMode === 'sizes' ? current.sizes : [],
+                              aspectRatios:
+                                nextMode === 'aspectRatios' ? (current.aspectRatios ?? []) : null
+                            })
+                          }}
+                        >
+                          <ToggleGroupItem value="sizes" className="cursor-pointer">
+                            Sizes
+                          </ToggleGroupItem>
+                          <ToggleGroupItem value="aspectRatios" className="cursor-pointer">
+                            Aspect Ratios
+                          </ToggleGroupItem>
+                        </ToggleGroup>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                          {imageDimensionMode === 'sizes' ? (
+                            <Field data-invalid={isInvalid}>
+                              <FieldLabel>Sizes (WxH)</FieldLabel>
+                              <MultiInput
+                                value={current.sizes ?? []}
+                                placeholder="e.g. 1024x1024"
+                                onChange={(sizes) =>
+                                  field.handleChange({
+                                    ...current,
+                                    sizes,
+                                    aspectRatios: null
+                                  })
+                                }
+                              />
+                              <FieldDescription>
+                                Format: width x height (1024x1024)
+                              </FieldDescription>
+                            </Field>
+                          ) : (
+                            <Field data-invalid={isInvalid}>
+                              <FieldLabel>Aspect Ratios (W:H)</FieldLabel>
+                              <MultiInput
+                                value={current.aspectRatios ?? []}
+                                placeholder="e.g. 16:9"
+                                onChange={(aspectRatios) =>
+                                  field.handleChange({
+                                    ...current,
+                                    sizes: [],
+                                    aspectRatios
+                                  })
+                                }
+                              />
+                              <FieldDescription>Format: width : height (16:9)</FieldDescription>
+                            </Field>
+                          )}
+
+                          <Field>
+                            <FieldLabel>Qualities</FieldLabel>
+                            <MultiInput
+                              value={current.qualities ?? []}
+                              placeholder="e.g. hd, standard"
+                              onChange={(qualities) =>
+                                field.handleChange({
+                                  ...current,
+                                  qualities: qualities.length > 0 ? qualities : null
+                                })
+                              }
+                            />
+                          </Field>
+                        </div>
+
+                        <div>
+                          <div className="flex flex-row gap-5 items-center">
+                            <FieldLabel htmlFor="supports-seed">Supports Seed</FieldLabel>
+                            <Switch
+                              id="supports-seed"
+                              checked={Boolean(current.supportsSeed)}
+                              onCheckedChange={(supportsSeed) =>
+                                field.handleChange({ ...current, supportsSeed })
+                              }
+                            />
+                          </div>
+                          <FieldDescription>
+                            Allow passing a deterministic seed for reproducible images.
+                          </FieldDescription>
+                        </div>
+
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </>
+                    )
+                  }}
+                </form.Field>
+              ) : null
+            }
+          </form.Subscribe>
         </FieldGroup>
         <div className="flex justify-center gap-2 pb-5">
           <Button
