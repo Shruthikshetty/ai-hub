@@ -16,6 +16,7 @@ import { useFetchProviders } from '@renderer/services/provider'
 import { Eye, EyeOff, Plus, Search, Star } from 'lucide-react'
 import { useMemo, useState, useDeferredValue } from 'react'
 import { Components, Virtuoso } from 'react-virtuoso'
+import AddModelForm from '@renderer/components/add-model-form'
 
 // types
 type FilterState = {
@@ -38,6 +39,7 @@ function CatalogTab() {
     output: 'all',
     search: ''
   })
+  const [isAddingModel, setIsAddingModel] = useState(false)
   // differ the search query to prevent multiple requests
   const searchQuery = useDeferredValue(filters.search)
 
@@ -60,6 +62,11 @@ function CatalogTab() {
     [providersData?.data]
   )
 
+  // show add custom view inside the catalog tab for adding custom models
+  if (isAddingModel) {
+    return <AddModelForm onBack={() => setIsAddingModel(false)} />
+  }
+
   return (
     <div className="h-full w-full px-[5%] py-4 flex flex-col gap-4 overflow-hidden">
       {/* header */}
@@ -76,7 +83,7 @@ function CatalogTab() {
           type="button"
           variant="default"
           className="active:scale-95 sm:min-w-20 hover:bg-success! transition-colors"
-          onClick={() => {}}
+          onClick={() => setIsAddingModel(true)}
         >
           <Plus /> Add Custom Model
         </Button>
