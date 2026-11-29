@@ -1,7 +1,7 @@
 import { ModelGetSchema } from '@common/db-schemas/model.schema'
 import { getModelBadges } from '@renderer/lib/model.utils'
 import { cn } from '@renderer/lib/utils'
-import { Expand, Eye, EyeOff, Star, Trash } from 'lucide-react'
+import { Expand, Eye, EyeOff, Pencil, Star, Trash } from 'lucide-react'
 import { useMemo } from 'react'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
@@ -9,7 +9,13 @@ import { Card, CardContent } from './ui/card'
 import { useDeleteModel, useUpdateModel } from '@renderer/services/model'
 import ModelDetailsDialog from './model-details-dailog'
 
-function ModelCard({ model }: { model: ModelGetSchema }) {
+function ModelCard({
+  model,
+  onEdit
+}: {
+  model: ModelGetSchema
+  onEdit?: (model: ModelGetSchema) => void
+}) {
   // get model badges from model
   const capabilityBadges = useMemo(() => getModelBadges(model), [model])
 
@@ -82,8 +88,8 @@ function ModelCard({ model }: { model: ModelGetSchema }) {
             </div>
           </div>
 
-          {/* fav and hide button */}
-          <div className="flex shrink-0 flex-col items-center gap-1 md:flex-row">
+          {/* fav, hide, edit and delete buttons */}
+          <div className="grid shrink-0 grid-cols-2 gap-1">
             <Button
               type="button"
               variant="ghost"
@@ -111,19 +117,30 @@ function ModelCard({ model }: { model: ModelGetSchema }) {
                 <Eye className="text-muted-foreground" />
               )}
             </Button>
-            {/* show delete if in app model */}
+            {/* show edit and delete if in-app model */}
             {model.source === 'in-app' ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                onClick={() => {
-                  deleteModelMutation({ id: model.id, providerId: model.providerId })
-                }}
-                aria-label="Delete model"
-              >
-                <Trash className="text-destructive" />
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => onEdit?.(model)}
+                  aria-label="Edit model"
+                >
+                  <Pencil className="text-muted-foreground" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => {
+                    deleteModelMutation({ id: model.id, providerId: model.providerId })
+                  }}
+                  aria-label="Delete model"
+                >
+                  <Trash className="text-destructive" />
+                </Button>
+              </>
             ) : null}
           </div>
         </div>

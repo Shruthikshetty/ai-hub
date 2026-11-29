@@ -39,7 +39,9 @@ function CatalogTab() {
     output: 'all',
     search: ''
   })
-  const [isAddingModel, setIsAddingModel] = useState(false)
+  const [modelFormState, setModelFormState] = useState<
+    { type: 'ADD' } | { type: 'UPDATE'; model: ModelGetSchema } | null
+  >(null)
   // differ the search query to prevent multiple requests
   const searchQuery = useDeferredValue(filters.search)
 
@@ -62,9 +64,15 @@ function CatalogTab() {
     [providersData?.data]
   )
 
-  // show add custom view inside the catalog tab for adding custom models
-  if (isAddingModel) {
-    return <AddModelForm onBack={() => setIsAddingModel(false)} />
+  // show add/update model form inside the catalog tab
+  if (modelFormState) {
+    return (
+      <AddModelForm
+        type={modelFormState.type}
+        model={modelFormState.type === 'UPDATE' ? modelFormState.model : undefined}
+        onBack={() => setModelFormState(null)}
+      />
+    )
   }
 
   return (
@@ -83,7 +91,7 @@ function CatalogTab() {
           type="button"
           variant="default"
           className="active:scale-95 sm:min-w-20 hover:bg-success! transition-colors"
-          onClick={() => setIsAddingModel(true)}
+          onClick={() => setModelFormState({ type: 'ADD' })}
         >
           <Plus /> Add Custom Model
         </Button>
@@ -164,7 +172,12 @@ function CatalogTab() {
         components={catalogListComponents}
         itemContent={(_, model) => (
           <div className="pb-3">
-            <ModelCard model={model} />
+            <ModelCard
+              model={model}
+              onEdit={(selectedModel) =>
+                setModelFormState({ type: 'UPDATE', model: selectedModel })
+              }
+            />
           </div>
         )}
       />
