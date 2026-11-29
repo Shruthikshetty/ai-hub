@@ -22,7 +22,7 @@ import { Textarea } from './ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
 import { MODALITIES } from '@common/constants/models.constants'
 import { MODEL_CAPABILITY_OPTIONS, ORIGIN_PROVIDERS } from '@renderer/constants/screen.constants'
-import { useAddModel } from '@renderer/services/model'
+import { useAddModel, useUpdateModel } from '@renderer/services/model'
 import { MultiInput } from './multi-input'
 import { Switch } from './ui/switch'
 
@@ -34,37 +34,42 @@ type AddModelFormProps = {
 
 /**
  * Component to add a custom model
+ * @TODO this component is in progress
  */
-function AddModelForm({ onBack, type = 'ADD' }: AddModelFormProps) {
+function AddModelForm({ onBack, type = 'ADD', model }: AddModelFormProps) {
+  const [imageDimensionMode, setImageDimensionMode] = useState<'sizes' | 'aspectRatios'>(
+    model?.imageOptions?.aspectRatios?.length ? 'aspectRatios' : 'sizes'
+  )
   // add custom model mutation
   const { mutate: addModel } = useAddModel()
-  const [imageDimensionMode, setImageDimensionMode] = useState<'sizes' | 'aspectRatios'>('sizes')
+  // update model mutation
+  const { mutate: updateModel } = useUpdateModel()
 
   // model form
   const form = useForm({
     defaultValues: {
-      name: '',
-      id: '',
-      inputs: [],
-      outputs: [],
-      description: null,
-      providerId: '',
-      originProvider: 'custom',
-      capabilities: modelCapabilitiesSchema.parse({}),
-      imageOptions: null
+      name: model?.name ?? '',
+      id: model?.id ?? '',
+      inputs: model?.inputs ?? [],
+      outputs: model?.outputs ?? [],
+      description: model?.description ?? '',
+      providerId: model?.providerId ?? '',
+      originProvider: model?.originProvider ?? 'custom',
+      capabilities: modelCapabilitiesSchema.parse(model?.capabilities ?? {}),
+      imageOptions: model?.imageOptions ? imageOptionsFormSchema.parse(model.imageOptions) : null
     } as ModelFormValidationSchemaType,
     validators: { onSubmit: modelFormValidationSchema },
     onSubmit: async ({ value }) => {
-      if (type === 'ADD') {
-        const hasImageOutput = value.outputs.includes('image')
-        const parsedImageOptions =
-          hasImageOutput && value.imageOptions
-            ? imageOptionsSchema.parse({
-                ...value.imageOptions,
-                providerParamKey: value.imageOptions.aspectRatios?.length ? 'aspectRatio' : 'size'
-              })
-            : null
+      const hasImageOutput = value.outputs.includes('image')
+      const parsedImageOptions =
+        hasImageOutput && value.imageOptions
+          ? imageOptionsSchema.parse({
+              ...value.imageOptions,
+              providerParamKey: value.imageOptions.aspectRatios?.length ? 'aspectRatio' : 'size'
+            })
+          : null
 
+      if (type === 'ADD') {
         addModel(
           {
             name: value.name,
@@ -77,8 +82,30 @@ function AddModelForm({ onBack, type = 'ADD' }: AddModelFormProps) {
             originProvider: value.originProvider,
             capabilities: modelCapabilitiesSchema.parse(value.capabilities),
             imageOptions: parsedImageOptions,
+            //@TODO yet to be added
             ttsOptions: null,
             videoOptions: null
+          },
+          {
+            onSuccess: () => {
+              onBack()
+            }
+          }
+        )
+      } else {
+        updateModel(
+          {
+            providerId: model?.providerId ?? value.providerId,
+            id: model?.id ?? value.id,
+            data: {
+              name: value.name,
+              description: value?.description || undefined,
+              inputs: value.inputs as Modality[],
+              outputs: value.outputs as Modality[],
+              originProvider: value.originProvider,
+              capabilities: modelCapabilitiesSchema.parse(value.capabilities),
+              imageOptions: parsedImageOptions ?? undefined
+            }
           },
           {
             onSuccess: () => {
