@@ -26,7 +26,7 @@ import { useAddModel, useUpdateModel } from '@renderer/services/model'
 import { MultiInput } from './multi-input'
 import { Switch } from './ui/switch'
 
-type AddModelFormProps = {
+type CustomModelFormProps = {
   onBack: () => void
   type?: 'ADD' | 'UPDATE'
   model?: ModelGetSchema
@@ -36,7 +36,7 @@ type AddModelFormProps = {
  * Component to add a custom model
  * @TODO this component is in progress
  */
-function AddModelForm({ onBack, type = 'ADD', model }: AddModelFormProps) {
+function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) {
   const [imageDimensionMode, setImageDimensionMode] = useState<'sizes' | 'aspectRatios'>(
     model?.imageOptions?.aspectRatios?.length ? 'aspectRatios' : 'sizes'
   )
@@ -544,4 +544,4 @@ function AddModelForm({ onBack, type = 'ADD', model }: AddModelFormProps) {
   )
 }
 
-export default AddModelForm
+export default CustomModelForm

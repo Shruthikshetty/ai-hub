@@ -16,7 +16,7 @@ import { useFetchProviders } from '@renderer/services/provider'
 import { Eye, EyeOff, Plus, Search, Star } from 'lucide-react'
 import { useMemo, useState, useDeferredValue } from 'react'
 import { Components, Virtuoso } from 'react-virtuoso'
-import AddModelForm from '@renderer/components/add-model-form'
+import CustomModelForm from '@renderer/components/custom-model-form'
 
 // types
 type FilterState = {
@@ -67,7 +67,7 @@ function CatalogTab() {
   // show add/update model form inside the catalog tab
   if (modelFormState) {
     return (
-      <AddModelForm
+      <CustomModelForm
         type={modelFormState.type}
         model={modelFormState.type === 'UPDATE' ? modelFormState.model : undefined}
         onBack={() => setModelFormState(null)}
