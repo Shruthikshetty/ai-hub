@@ -224,3 +224,16 @@ export const ORIGIN_PROVIDERS = [
   { value: 'qwen', label: 'Qwen' },
   { value: 'cohere', label: 'Cohere' }
 ] as const
+
+// boolean capability toggles for custom model creation
+export const MODEL_CAPABILITY_OPTIONS = [
+  { key: 'vision', label: 'Vision' },
+  { key: 'functionCalling', label: 'Function Calling' },
+  { key: 'webSearch', label: 'Web Search' },
+  { key: 'codeExecution', label: 'Code Execution' },
+  { key: 'fileInput', label: 'File Input' },
+  { key: 'realtime', label: 'Realtime' },
+  { key: 'videoReasoning', label: 'Video Reasoning' },
+  { key: 'supportsStreaming', label: 'Streaming' },
+  { key: 'supportsSystemPrompt', label: 'System Prompt' }
+] as const

@@ -15,7 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Textarea } from './ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
 import { MODALITIES } from '@common/constants/models.constants'
-import { ORIGIN_PROVIDERS } from '@renderer/constants/screen.constants'
+import { MODEL_CAPABILITY_OPTIONS, ORIGIN_PROVIDERS } from '@renderer/constants/screen.constants'
 import { useAddModel } from '@renderer/services/model'
 
 type AddModelFormProps = {
@@ -40,7 +40,8 @@ function AddModelForm({ onBack, type = 'ADD' }: AddModelFormProps) {
       outputs: [],
       description: null,
       providerId: '',
-      originProvider: 'custom'
+      originProvider: 'custom',
+      capabilities: modelCapabilitiesSchema.parse({})
     } as ModelFormValidationSchemaType,
     validators: { onSubmit: modelFormValidationSchema },
     onSubmit: async ({ value }) => {
@@ -55,12 +56,10 @@ function AddModelForm({ onBack, type = 'ADD' }: AddModelFormProps) {
             providerId: value.providerId,
             canonicalId: `${value.providerId}/${value.id}`,
             originProvider: value.originProvider,
-            //@TODO these will be made selectable later
-            capabilities: modelCapabilitiesSchema.parse({}),
+            capabilities: modelCapabilitiesSchema.parse(value.capabilities),
             imageOptions: null,
             ttsOptions: null,
-            videoOptions: null,
-            tags: []
+            videoOptions: null
           },
           {
             onSuccess: () => {
@@ -320,8 +319,55 @@ function AddModelForm({ onBack, type = 'ADD' }: AddModelFormProps) {
               }}
             </form.Field>
           </div>
+          {/* capabilities multi select */}
+          <form.Field name="capabilities">
+            {(field) => {
+              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+              const selected = MODEL_CAPABILITY_OPTIONS.filter(
+                ({ key }) => field.state.value?.[key]
+              ).map(({ key }) => key)
+
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor={field.name}>Capabilities</FieldLabel>
+                  <ToggleGroup
+                    type="multiple"
+                    variant={'outline'}
+                    spacing={2}
+                    value={selected}
+                    className="flex-wrap"
+                    onValueChange={(vals) => {
+                      const next = { ...field.state.value }
+                      for (const { key } of MODEL_CAPABILITY_OPTIONS) {
+                        next[key] = vals.includes(key)
+                      }
+                      field.handleChange(next)
+                    }}
+                  >
+                    {MODEL_CAPABILITY_OPTIONS.map(({ key, label }) => {
+                      const isSelected = selected.includes(key)
+                      return (
+                        <ToggleGroupItem
+                          key={key}
+                          value={key}
+                          className="cursor-pointer active:scale-95 data-[state=on]:border-primary data-[state=on]:hover:bg-primary/30 items-center transition-colors"
+                        >
+                          {isSelected && <Check className="size-3.5 text-success" />}
+                          {label}
+                        </ToggleGroupItem>
+                      )
+                    })}
+                  </ToggleGroup>
+                  <FieldDescription>
+                    Select the capabilities supported by this model.
+                  </FieldDescription>
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                </Field>
+              )
+            }}
+          </form.Field>
         </FieldGroup>
-        <div className="flex justify-center gap-2">
+        <div className="flex justify-center gap-2 pb-5">
           <Button
             type="button"
             variant="destructive"

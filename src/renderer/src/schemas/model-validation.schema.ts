@@ -1,4 +1,4 @@
-import { modalitySchema } from '@common/db-schemas/model.schema'
+import { modalitySchema, modelCapabilitiesSchema } from '@common/db-schemas/model.schema'
 import { z } from 'zod'
 
 /**
@@ -12,7 +12,8 @@ export const modelFormValidationSchema = z.object({
   name: z.string().min(1, 'Model name is required'),
   description: z.string().nullish(),
   inputs: z.array(modalitySchema).min(1, 'Select at least one input modality'),
-  outputs: z.array(modalitySchema).min(1, 'Select at least one output modality')
+  outputs: z.array(modalitySchema).min(1, 'Select at least one output modality'),
+  capabilities: modelCapabilitiesSchema
 })
 
 export type ModelFormValidationSchemaType = z.input<typeof modelFormValidationSchema>
