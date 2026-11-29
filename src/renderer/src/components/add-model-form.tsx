@@ -1,4 +1,4 @@
-import { ModelGetSchema } from '@common/db-schemas/model.schema'
+import { Modality, modelCapabilitiesSchema, ModelGetSchema } from '@common/db-schemas/model.schema'
 import { Button } from '@renderer/components/ui/button'
 import { handleStringChange } from '@renderer/lib/form.utils'
 import {
@@ -6,13 +6,17 @@ import {
   ModelFormValidationSchemaType
 } from '@renderer/schemas/model-validation.schema'
 import { useForm } from '@tanstack/react-form'
-import { ArrowLeft, Trash2 } from 'lucide-react'
+import { ArrowLeft, Check, Trash2 } from 'lucide-react'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from './ui/field'
 import { Input } from './ui/input'
 import { useFetchProviders } from '@renderer/services/provider'
 import { useMemo } from 'react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 import { Textarea } from './ui/textarea'
+import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
+import { MODALITIES } from '@common/constants/models.constants'
+import { ORIGIN_PROVIDERS } from '@renderer/constants/screen.constants'
+import { useAddModel } from '@renderer/services/model'
 
 type AddModelFormProps = {
   onBack: () => void
@@ -24,6 +28,9 @@ type AddModelFormProps = {
  * Component to add a custom model
  */
 function AddModelForm({ onBack, type = 'ADD' }: AddModelFormProps) {
+  // add custom model mutation
+  const { mutate: addModel } = useAddModel()
+
   // model form
   const form = useForm({
     defaultValues: {
@@ -32,11 +39,29 @@ function AddModelForm({ onBack, type = 'ADD' }: AddModelFormProps) {
       inputs: [],
       outputs: [],
       description: null,
-      providerId: ''
+      providerId: '',
+      originProvider: 'custom'
     } as ModelFormValidationSchemaType,
     validators: { onSubmit: modelFormValidationSchema },
     onSubmit: async ({ value }) => {
-      console.log('Model form submitted!', value)
+      if (type === 'ADD') {
+        addModel({
+          name: value.name,
+          id: value.id,
+          inputs: value.inputs as Modality[],
+          outputs: value.outputs as Modality[],
+          description: value?.description ?? null,
+          providerId: value.providerId,
+          canonicalId: `${value.providerId}/${value.id}`,
+          originProvider: value.originProvider,
+          //@TODO these will be made selectable later
+          capabilities: modelCapabilitiesSchema.parse({}),
+          imageOptions: null,
+          ttsOptions: null,
+          videoOptions: null,
+          tags: []
+        })
+      }
     }
   })
 
@@ -142,7 +167,6 @@ function AddModelForm({ onBack, type = 'ADD' }: AddModelFormProps) {
                 return (
                   <Field data-invalid={isInvalid}>
                     <FieldLabel htmlFor={field.name}>Provider</FieldLabel>
-
                     <Select
                       value={field.state.value}
                       disabled={type === 'UPDATE'}
@@ -159,13 +183,42 @@ function AddModelForm({ onBack, type = 'ADD' }: AddModelFormProps) {
                         ))}
                       </SelectContent>
                     </Select>
-                    <FieldDescription>Select the provider this model belongs to.</FieldDescription>
                     {isInvalid && <FieldError errors={field.state.meta.errors} />}
                   </Field>
                 )
               }}
             </form.Field>
-            {/* reasoning @will be added later*/}
+            {/* origin provider selector */}
+            <form.Field name="originProvider">
+              {(field) => {
+                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+
+                return (
+                  <Field data-invalid={isInvalid}>
+                    <FieldLabel htmlFor={field.name}>Origin Provider</FieldLabel>
+                    <Select
+                      value={field.state.value}
+                      onValueChange={(value) => field.handleChange(value)}
+                    >
+                      <SelectTrigger id={field.name} className="min-w-30">
+                        <SelectValue placeholder="Select origin provider" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ORIGIN_PROVIDERS.map((origin) => (
+                          <SelectItem key={origin.value} value={origin.value}>
+                            {origin.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FieldDescription>
+                      Original model creator (defaults to Custom).
+                    </FieldDescription>
+                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                  </Field>
+                )
+              }}
+            </form.Field>
           </div>
           {/* description text area */}
           <form.Field name="description">
@@ -189,19 +242,88 @@ function AddModelForm({ onBack, type = 'ADD' }: AddModelFormProps) {
           </form.Field>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
             {/* input multi select */}
+            <form.Field name="inputs">
+              {(field) => {
+                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+                return (
+                  <Field data-invalid={isInvalid}>
+                    <FieldLabel htmlFor={field.name}>Inputs</FieldLabel>
+                    <ToggleGroup
+                      type="multiple"
+                      variant={'outline'}
+                      spacing={2}
+                      value={field.state.value}
+                      className="flex-wrap"
+                      onValueChange={(val) => field.handleChange(val as Modality[])}
+                    >
+                      {MODALITIES.map((modality) => {
+                        const isSelected = field.state.value.includes(modality)
+                        return (
+                          <ToggleGroupItem
+                            key={modality}
+                            value={modality}
+                            className="capitalize cursor-pointer active:scale-95 data-[state=on]:border-primary data-[state=on]:hover:bg-primary/30 items-center transition-colors"
+                          >
+                            {isSelected && <Check className="size-3.5 text-success" />}
+                            {modality}
+                          </ToggleGroupItem>
+                        )
+                      })}
+                    </ToggleGroup>
+                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                  </Field>
+                )
+              }}
+            </form.Field>
             {/* output multi select */}
+            <form.Field name="outputs">
+              {(field) => {
+                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+                return (
+                  <Field data-invalid={isInvalid}>
+                    <FieldLabel htmlFor={field.name}>Outputs</FieldLabel>
+                    <ToggleGroup
+                      type="multiple"
+                      variant={'outline'}
+                      spacing={2}
+                      value={field.state.value}
+                      className="flex-wrap"
+                      onValueChange={(val) => field.handleChange(val as Modality[])}
+                    >
+                      {MODALITIES.map((modality) => {
+                        const isSelected = field.state.value.includes(modality)
+                        return (
+                          <ToggleGroupItem
+                            key={modality}
+                            value={modality}
+                            className="capitalize cursor-pointer active:scale-95 data-[state=on]:border-primary data-[state=on]:hover:bg-primary/30 items-center transition-colors"
+                          >
+                            {isSelected && <Check className="size-3.5 text-success" />}
+                            {modality}
+                          </ToggleGroupItem>
+                        )
+                      })}
+                    </ToggleGroup>
+                    <FieldDescription>
+                      Please note usually most models only have one output
+                    </FieldDescription>
+                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                  </Field>
+                )
+              }}
+            </form.Field>
           </div>
         </FieldGroup>
-        <div className="flex justify-end gap-2">
+        <div className="flex justify-center gap-2">
           <Button
             type="button"
             variant="destructive"
             onClick={() => form.reset()}
-            className="cursor-pointer active:scale-95 sm:min-w-25"
+            className="cursor-pointer active:scale-95 sm:min-w-25 md:min-w-35"
           >
             <Trash2 className="text-destructive size-4" /> reset
           </Button>
-          <Button type="submit" className="cursor-pointer active:scale-95 sm:min-w-25">
+          <Button type="submit" className="cursor-pointer active:scale-95 md:min-w-35">
             {type === 'UPDATE' ? 'Update Model' : 'Add Model'}
           </Button>
         </div>

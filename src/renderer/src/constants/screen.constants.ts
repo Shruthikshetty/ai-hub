@@ -210,3 +210,17 @@ export const LOADING_VIDEO_MEDIA_ITEM = {
   messageId: null,
   createdAt: null
 }
+
+// known origin providers for custom model creation
+export const ORIGIN_PROVIDERS = [
+  { value: 'custom', label: 'Custom' },
+  { value: 'openai', label: 'OpenAI' },
+  { value: 'anthropic', label: 'Anthropic' },
+  { value: 'google', label: 'Google' },
+  { value: 'xai', label: 'xAI' },
+  { value: 'meta', label: 'Meta' },
+  { value: 'mistral', label: 'Mistral' },
+  { value: 'deepseek', label: 'DeepSeek' },
+  { value: 'qwen', label: 'Qwen' },
+  { value: 'cohere', label: 'Cohere' }
+] as const

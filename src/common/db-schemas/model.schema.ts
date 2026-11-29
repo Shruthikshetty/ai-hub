@@ -139,10 +139,10 @@ export const modelsInsertSchema = createInsertSchema(models, {
   inputs: z.array(modalitySchema),
   outputs: z.array(modalitySchema),
   capabilities: modelCapabilitiesSchema,
-  imageOptions: imageOptionsSchema,
-  ttsOptions: ttsOptionsSchema,
-  videoOptions: videoOptionsSchema,
-  tags: z.array(z.string())
+  imageOptions: imageOptionsSchema.nullish(),
+  ttsOptions: ttsOptionsSchema.nullish(),
+  videoOptions: videoOptionsSchema.nullish(),
+  tags: z.array(z.string()).nullish()
 })
 export const modelsPatchSchema = modelsInsertSchema
   .partial()

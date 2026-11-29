@@ -188,7 +188,6 @@ export function useUpdateModel() {
       return response
     },
     onSuccess: () => {
-      successToast('Model updated successfully')
       queryClient.invalidateQueries({
         queryKey: [QUERY_KEYS.modelsFetchV2]
       })

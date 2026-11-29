@@ -7,6 +7,7 @@ import { z } from 'zod'
  */
 export const modelFormValidationSchema = z.object({
   providerId: z.string().min(1, 'Provider is required'),
+  originProvider: z.string().min(1, 'Origin provider is required'),
   id: z.string().min(1, 'Model ID is required'),
   name: z.string().min(1, 'Model name is required'),
   description: z.string().nullish(),
