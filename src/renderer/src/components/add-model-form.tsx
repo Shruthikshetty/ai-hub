@@ -45,22 +45,29 @@ function AddModelForm({ onBack, type = 'ADD' }: AddModelFormProps) {
     validators: { onSubmit: modelFormValidationSchema },
     onSubmit: async ({ value }) => {
       if (type === 'ADD') {
-        addModel({
-          name: value.name,
-          id: value.id,
-          inputs: value.inputs as Modality[],
-          outputs: value.outputs as Modality[],
-          description: value?.description ?? null,
-          providerId: value.providerId,
-          canonicalId: `${value.providerId}/${value.id}`,
-          originProvider: value.originProvider,
-          //@TODO these will be made selectable later
-          capabilities: modelCapabilitiesSchema.parse({}),
-          imageOptions: null,
-          ttsOptions: null,
-          videoOptions: null,
-          tags: []
-        })
+        addModel(
+          {
+            name: value.name,
+            id: value.id,
+            inputs: value.inputs as Modality[],
+            outputs: value.outputs as Modality[],
+            description: value?.description ?? null,
+            providerId: value.providerId,
+            canonicalId: `${value.providerId}/${value.id}`,
+            originProvider: value.originProvider,
+            //@TODO these will be made selectable later
+            capabilities: modelCapabilitiesSchema.parse({}),
+            imageOptions: null,
+            ttsOptions: null,
+            videoOptions: null,
+            tags: []
+          },
+          {
+            onSuccess: () => {
+              onBack()
+            }
+          }
+        )
       }
     }
   })

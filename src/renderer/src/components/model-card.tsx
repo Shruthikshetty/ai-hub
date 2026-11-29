@@ -1,12 +1,12 @@
 import { ModelGetSchema } from '@common/db-schemas/model.schema'
 import { getModelBadges } from '@renderer/lib/model.utils'
 import { cn } from '@renderer/lib/utils'
-import { Expand, Eye, EyeOff, Star } from 'lucide-react'
+import { Expand, Eye, EyeOff, Star, Trash } from 'lucide-react'
 import { useMemo } from 'react'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 import { Card, CardContent } from './ui/card'
-import { useUpdateModel } from '@renderer/services/model'
+import { useDeleteModel, useUpdateModel } from '@renderer/services/model'
 import ModelDetailsDialog from './model-details-dailog'
 
 function ModelCard({ model }: { model: ModelGetSchema }) {
@@ -14,11 +14,13 @@ function ModelCard({ model }: { model: ModelGetSchema }) {
   const capabilityBadges = useMemo(() => getModelBadges(model), [model])
 
   //hook to update model
-  const { mutate } = useUpdateModel()
+  const { mutate: updateModelMutation } = useUpdateModel()
+  //hook to delete model
+  const { mutate: deleteModelMutation } = useDeleteModel()
 
   // function to toggle model visibility
   const handleToggleVisibility = () => {
-    mutate({
+    updateModelMutation({
       id: model.id,
       providerId: model.providerId,
       data: {
@@ -29,7 +31,7 @@ function ModelCard({ model }: { model: ModelGetSchema }) {
 
   // function to toggle model favorite
   const handleToggleFavorite = () => {
-    mutate({
+    updateModelMutation({
       id: model.id,
       providerId: model.providerId,
       data: {
@@ -63,7 +65,10 @@ function ModelCard({ model }: { model: ModelGetSchema }) {
                 </Button>
               </ModelDetailsDialog>
             </div>
-            <p className="truncate font-mono text-xs text-muted-foreground">{model.id}</p>
+            <p className="truncate font-mono text-xs text-muted-foreground">
+              <span className="font-semibold capitalize">{model.providerId}</span>
+              <span>{model.id}</span>
+            </p>
             {model.description && (
               <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{model.description}</p>
             )}
@@ -106,6 +111,20 @@ function ModelCard({ model }: { model: ModelGetSchema }) {
                 <Eye className="text-muted-foreground" />
               )}
             </Button>
+            {/* show delete if in app model */}
+            {model.source === 'in-app' ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => {
+                  deleteModelMutation({ id: model.id, providerId: model.providerId })
+                }}
+                aria-label="Delete model"
+              >
+                <Trash className="text-destructive" />
+              </Button>
+            ) : null}
           </div>
         </div>
       </CardContent>
