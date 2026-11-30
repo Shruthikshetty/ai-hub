@@ -11,12 +11,14 @@ import {
   SelectValue
 } from '@renderer/components/ui/select'
 import { cn } from '@renderer/lib/utils'
-import { useFetchModelsV2 as useFetchModels } from '@renderer/services/model'
+import { useFetchModelsV2 as useFetchModels, useSyncModelCatalog } from '@renderer/services/model'
 import { useFetchProviders } from '@renderer/services/provider'
-import { Eye, EyeOff, Plus, Search, Star } from 'lucide-react'
+import { useScreenLoader } from '@renderer/state-management/screen-loader.store'
+import { Eye, EyeOff, Plus, RefreshCcw, Search, Star } from 'lucide-react'
 import { useMemo, useState, useDeferredValue } from 'react'
 import { Components, Virtuoso } from 'react-virtuoso'
 import CustomModelForm from '@renderer/components/custom-model-form'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@renderer/components/ui/tooltip'
 
 // types
 type FilterState = {
@@ -57,6 +59,18 @@ function CatalogTab() {
 
   // fetch providers for dropdown menu
   const { data: providersData } = useFetchProviders()
+  const { mutate: syncCatalog, isPending: isSyncing } = useSyncModelCatalog()
+  const setLoader = useScreenLoader((state) => state.setLoader)
+
+  // handle resync of catalog
+  const handleSyncCatalog = () => {
+    setLoader(true)
+    syncCatalog(undefined, {
+      onSettled: () => {
+        setLoader(false)
+      }
+    })
+  }
 
   // get list of applicable providers
   const providers = useMemo(
@@ -78,7 +92,7 @@ function CatalogTab() {
   return (
     <div className="h-full w-full px-[5%] py-4 flex flex-col gap-4 overflow-hidden">
       {/* header */}
-      <div className="flex flex-row gap-5 justify-between items-end">
+      <div className="flex flex-col gap-3 md:flex-row md:gap-5 md:justify-between md:items-end">
         <div>
           <h1 className="text-2xl font-semibold">Model Catalog</h1>
           <p className="text-sm text-muted-foreground">
@@ -86,15 +100,35 @@ function CatalogTab() {
             menu.
           </p>
         </div>
-        {/*  Add new button  */}
-        <Button
-          type="button"
-          variant="default"
-          className="active:scale-95 sm:min-w-20 hover:bg-success! transition-colors"
-          onClick={() => setModelFormState({ type: 'ADD' })}
-        >
-          <Plus /> Add Custom Model
-        </Button>
+        <div className="flex items-center gap-2 shrink-0">
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                disabled={isSyncing}
+                aria-label="Sync model catalog"
+                className="active:scale-95 transition-all"
+                onClick={handleSyncCatalog}
+              >
+                <RefreshCcw className={cn(isSyncing && 'animate-spin')} />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p>Sync latest models from the remote catalog</p>
+            </TooltipContent>
+          </Tooltip>
+          {/*  Add new button  */}
+          <Button
+            type="button"
+            variant="default"
+            className="active:scale-95 sm:min-w-20 hover:bg-success! transition-colors"
+            onClick={() => setModelFormState({ type: 'ADD' })}
+          >
+            <Plus /> Add Custom Model
+          </Button>
+        </div>
       </div>
       {/* search */}
       <div className="relative">
