@@ -56,7 +56,7 @@ const ChatConversationsHistory = (props: {
   // handle new conversation
   const handleNewChat = () => {
     // in case model is not selected
-    if (!selectedModel?.id || !selectedModel?.provider) {
+    if (!selectedModel?.id || !selectedModel?.providerId) {
       errorToast('Please select a model')
       return
     }
@@ -65,7 +65,7 @@ const ChatConversationsHistory = (props: {
       {
         title: 'New chat',
         modelId: selectedModel?.id,
-        provider: selectedModel?.provider
+        provider: selectedModel?.providerId
       },
       {
         onSuccess: () => {

@@ -1,5 +1,4 @@
 import { z } from '@hono/zod-openapi'
-import { modelSchema } from './model.schema'
 
 // request schema for generating speech from text
 export const generateSpeechFromTextRequestSchema = z.object({
@@ -7,7 +6,7 @@ export const generateSpeechFromTextRequestSchema = z.object({
     description: 'text to generate speech from',
     example: 'Hello, how are you?'
   }),
-  model: modelSchema,
+  model: z.object({ id: z.string(), providerId: z.string() }),
   voice: z.string().optional().openapi({
     description: 'voice to generate speech from',
     example: 'nova'

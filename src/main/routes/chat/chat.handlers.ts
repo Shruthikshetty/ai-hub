@@ -57,7 +57,7 @@ export const streamChat: AppRouteHandler<StreamChatRoute> = async (c) => {
   const tools = await getTools(conversation)
   // const get the provider as per user model
   const modelProvider = await getProviderInstanceModel({
-    provider: model.provider,
+    provider: model.providerId,
     toolAccess: !!tools
   })
 
@@ -106,7 +106,8 @@ export const streamChat: AppRouteHandler<StreamChatRoute> = async (c) => {
       if (messages.length <= 2) {
         // do not wait for this to complete
         generateTitle({
-          model,
+          modelId: model.id,
+          providerId: model.providerId,
           message: messages[0].parts.find((part) => part.type === 'text')?.text || '',
           conversationId
         })

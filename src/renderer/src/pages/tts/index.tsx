@@ -42,7 +42,7 @@ const TTSPage = () => {
   const model = useSelectedModel((state) => state.models['audio'])
 
   // derive the voice options for the selected model
-  const voiceOptions = VOICE_OPTIONS?.[model?.provider as keyof typeof VOICE_OPTIONS] ?? []
+  const voiceOptions = VOICE_OPTIONS?.[model?.providerId as keyof typeof VOICE_OPTIONS] ?? []
 
   // fetch all the list of generated media
   const {

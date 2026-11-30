@@ -1,11 +1,10 @@
 import { z } from 'zod'
-import { modelSchema } from './model.schema'
 import { IMAGE_GEN_SEED_LIMITS } from '../constants/image-gen.constants'
 
 // generate image request schema
 export const generateImageRequestSchema = z.object({
   prompt: z.string().trim().min(1, 'Prompt is required'),
-  model: modelSchema,
+  model: z.object({ id: z.string(), providerId: z.string() }),
   size: z
     .string()
     .regex(/^\d+x\d+$/, 'Size must be in the format of numberxnumber')

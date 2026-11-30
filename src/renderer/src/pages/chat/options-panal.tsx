@@ -321,7 +321,7 @@ const ChatOptionsPanel = ({
                                 className="border border-input bg-input/30"
                                 disableDefaultSelection
                                 onSelect={(selected) => {
-                                  providerField.handleChange(selected.provider)
+                                  providerField.handleChange(selected.providerId)
                                   modelField.handleChange(selected.id)
                                 }}
                               />
@@ -417,7 +417,7 @@ const ChatOptionsPanel = ({
                                     className="border border-input bg-input/30"
                                     disableDefaultSelection
                                     onSelect={(selected) => {
-                                      providerField.handleChange(selected.provider)
+                                      providerField.handleChange(selected.providerId)
                                       modelIdField.handleChange(selected.id)
                                       modelNameField.handleChange(selected.name)
                                       // reset voice when provider changes
