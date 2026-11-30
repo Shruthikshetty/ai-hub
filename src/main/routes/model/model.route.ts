@@ -15,7 +15,8 @@ import {
   ModelIOSchema,
   modelResponseSchema,
   modelResponseSchemaV2,
-  syncCatalogResponse
+  syncCatalogResponse,
+  getModelByProviderAndIdResponse
 } from '../../../common/schemas/model.schema'
 import {
   modalitySchema,
@@ -111,6 +112,48 @@ export const getModelsV2 = createRoute({
       },
       description: 'Success response of get all models'
     },
+    [HTTP_STATUS_CODES.INTERNAL_SERVER_ERROR]: internalServerErrorDocObject
+  }
+})
+
+//route to get a model by provider is and model id
+export const getModelById = createRoute({
+  method: 'get',
+  path: '/v2/model/:providerId/:modelId',
+  tags: ['Model'],
+  summary: 'Get a model by provider ID and model ID',
+  request: {
+    params: z.object({
+      providerId: z.string().openapi({
+        param: {
+          name: 'providerId',
+          in: 'path',
+          required: true,
+          description: 'Provider ID of the model'
+        },
+        example: 'openai'
+      }),
+      modelId: z.string().openapi({
+        param: {
+          name: 'modelId',
+          in: 'path',
+          required: true,
+          description: 'Model ID'
+        },
+        example: 'gpt-4o'
+      })
+    })
+  },
+  responses: {
+    [HTTP_STATUS_CODES.OK]: {
+      content: {
+        'application/json': {
+          schema: getModelByProviderAndIdResponse
+        }
+      },
+      description: 'Success response of get model by id'
+    },
+    [HTTP_STATUS_CODES.NOT_FOUND]: zodNotFoundDocObject,
     [HTTP_STATUS_CODES.INTERNAL_SERVER_ERROR]: internalServerErrorDocObject
   }
 })
@@ -264,3 +307,4 @@ export type AddModelRoute = typeof addModel
 export type DeleteModelRoute = typeof deleteModel
 export type UpdateModelRoute = typeof updateModel
 export type SyncCatalogRoute = typeof syncCatalog
+export type GetModelByIdRoute = typeof getModelById

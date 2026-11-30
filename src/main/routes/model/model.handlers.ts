@@ -6,6 +6,7 @@ import * as HTTP_STATUS_CODES from '../../constants/http-status-codes.constants'
 import {
   AddModelRoute,
   DeleteModelRoute,
+  GetModelByIdRoute,
   GetModelsRoute,
   GetModelsV2Route,
   SyncCatalogRoute,
@@ -115,6 +116,37 @@ export const getModelsV2: AppRouteHandler<GetModelsV2Route> = async (c) => {
     {
       success: true,
       data: modelsList
+    },
+    HTTP_STATUS_CODES.OK
+  )
+}
+
+// handler to get a single model by provider and model id
+export const getModelById: AppRouteHandler<GetModelByIdRoute> = async (c) => {
+  // get the id's fom params
+  const { providerId, modelId } = c.req.valid('param')
+
+  // get model by id from the db
+  const model = await db.query.models.findFirst({
+    where: and(eq(models.providerId, providerId), eq(models.id, modelId))
+  })
+
+  // if no model found
+  if (!model) {
+    return c.json(
+      {
+        success: false,
+        message: 'Model not found'
+      },
+      HTTP_STATUS_CODES.NOT_FOUND
+    )
+  }
+
+  // send response
+  return c.json(
+    {
+      success: true,
+      data: model
     },
     HTTP_STATUS_CODES.OK
   )
