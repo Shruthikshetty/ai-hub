@@ -92,7 +92,7 @@ function CatalogTab() {
   return (
     <div className="h-full w-full px-[5%] py-4 flex flex-col gap-4 overflow-hidden">
       {/* header */}
-      <div className="flex flex-col gap-3 md:flex-row md:gap-5 md:justify-between md:items-end">
+      <div className="flex flex-col gap-3 md:flex-row md:gap-5 md:justify-between md:items-start">
         <div>
           <h1 className="text-2xl font-semibold">Model Catalog</h1>
           <p className="text-sm text-muted-foreground">
@@ -100,23 +100,22 @@ function CatalogTab() {
             menu.
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-col items-stretch gap-2 shrink-0">
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
                 type="button"
                 variant="outline"
-                size="icon"
                 disabled={isSyncing}
-                aria-label="Sync model catalog"
                 className="active:scale-95 transition-all"
                 onClick={handleSyncCatalog}
               >
                 <RefreshCcw className={cn(isSyncing && 'animate-spin')} />
+                {isSyncing ? 'Syncing...' : 'Sync Catalog'}
               </Button>
             </TooltipTrigger>
             <TooltipContent>
-              <p>Sync latest models from the remote catalog</p>
+              <p>Fetch the latest models from the remote catalog</p>
             </TooltipContent>
           </Tooltip>
           {/*  Add new button  */}
