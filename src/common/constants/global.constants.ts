@@ -319,6 +319,7 @@ export const AVAILABLE_PROVIDER_LIST = [
   'nano-gpt'
 ] as const
 
+//@TODO old ref @deprecated
 export const REASONING_OPTIONS = ['none', 'low', 'medium', 'high'] as const
 
 //order matters

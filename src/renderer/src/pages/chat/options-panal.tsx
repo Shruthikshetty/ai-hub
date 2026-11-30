@@ -6,7 +6,6 @@ import ResizableSidePanel from '@renderer/components/resizable-side-panel'
 import TokensUsedCard from '@renderer/components/tokens-used-card'
 import { Button } from '@renderer/components/ui/button'
 import { FieldError, FieldGroup, FieldLabel, Field } from '@renderer/components/ui/field'
-import { Label } from '@renderer/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -24,8 +23,9 @@ import {
 } from '@renderer/schemas/chat-options-validation.schema'
 import { useUpdateConversationById } from '@renderer/services/conversation'
 import { useFetchProviders } from '@renderer/services/provider'
+import useSelectedModel from '@renderer/state-management/selected-model.store'
 import { useForm } from '@tanstack/react-form'
-import { Save, Trash } from 'lucide-react'
+import { Save, Trash, X } from 'lucide-react'
 import { memo, useEffect, useMemo } from 'react'
 
 /**
@@ -43,6 +43,13 @@ const ChatOptionsPanel = ({
 }) => {
   // hook to update conversation settings
   const { mutate: updateConversationById } = useUpdateConversationById()
+  // subscribe to the currently selected chat model
+  const selectedModel = useSelectedModel((state) => state.models['chat'] ?? null)
+  const reasoningConfig = selectedModel?.capabilities?.reasoning
+  const reasoningOptions = useMemo(() => {
+    if (!reasoningConfig?.supported || reasoningConfig.type === 'fixed') return []
+    return reasoningConfig.effortLevels ?? []
+  }, [reasoningConfig])
   // fetch the providers list
   const { data: providers } = useFetchProviders()
   // filter out the options for search which are enabled by user
@@ -61,6 +68,7 @@ const ChatOptionsPanel = ({
   const form = useForm({
     defaultValues: {
       systemPrompt: conversation?.systemPrompt ?? null,
+      reasoning: conversation?.reasoning,
       tools: {
         search: {
           enabled: conversation?.tools?.search?.enabled ?? false,
@@ -95,6 +103,7 @@ const ChatOptionsPanel = ({
   useEffect(() => {
     form.reset({
       systemPrompt: conversation?.systemPrompt ?? null,
+      reasoning: conversation?.reasoning ?? null,
       metadata: conversation?.metadata ?? true,
       additionalOptions: {
         speech: {
@@ -162,10 +171,62 @@ const ChatOptionsPanel = ({
                 )
               }}
             </form.Field>
-            <Label className="text-muted-foreground text-sm font-semibold" htmlFor="reasoning">
-              Reasoning
-            </Label>
-            <Select />
+            {reasoningConfig?.supported && (
+              <form.Field name="reasoning">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel
+                        className="text-muted-foreground text-sm font-semibold"
+                        htmlFor={field.name}
+                      >
+                        Reasoning
+                      </FieldLabel>
+                      {reasoningConfig.type === 'fixed' ? (
+                        <p className="text-xs text-muted-foreground">
+                          Reasoning is always enabled for this model.
+                        </p>
+                      ) : reasoningOptions.length > 0 ? (
+                        <div className="flex items-center gap-2">
+                          <Select
+                            value={field.state.value ?? ''}
+                            onValueChange={(value) =>
+                              field.handleChange(
+                                value ? (value as ChatOptionsValidationSchema['reasoning']) : null
+                              )
+                            }
+                          >
+                            <SelectTrigger id={field.name} className="flex-1">
+                              <SelectValue placeholder="Default (unset)" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {reasoningOptions.map((level) => (
+                                <SelectItem key={level} value={level} className="capitalize">
+                                  {level}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {field.state.value && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              title="Clear reasoning"
+                              onClick={() => field.handleChange(undefined)}
+                            >
+                              <X className="size-4" />
+                            </Button>
+                          )}
+                        </div>
+                      ) : null}
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  )
+                }}
+              </form.Field>
+            )}
           </div>
           <Separator />
           {/* Tools */}
