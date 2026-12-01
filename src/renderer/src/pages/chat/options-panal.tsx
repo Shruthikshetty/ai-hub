@@ -215,7 +215,7 @@ const ChatOptionsPanel = ({
                               variant="ghost"
                               size="icon"
                               title="Clear reasoning"
-                              onClick={() => field.handleChange(undefined)}
+                              onClick={() => field.handleChange(null)}
                             >
                               <X className="size-4" />
                             </Button>
@@ -232,6 +232,27 @@ const ChatOptionsPanel = ({
                 }}
               </form.Field>
             )}
+            <form.Subscribe selector={(state) => state.values.reasoning}>
+              {(savedReasoning) => {
+                const isReasoningMismatch =
+                  Boolean(savedReasoning) &&
+                  (!reasoningConfig?.supported ||
+                    reasoningConfig.type === 'fixed' ||
+                    !reasoningOptions.includes(savedReasoning!))
+
+                if (!isReasoningMismatch) return null
+
+                return (
+                  <div className="flex flex-col gap-2">
+                    <h2 className="text-muted-foreground text-sm font-semibold">Reasoning</h2>
+                    <p className="text-xs text-destructive">
+                      Saved reasoning ({savedReasoning}) is not supported by this model and
+                      won&apos;t be applied.
+                    </p>
+                  </div>
+                )
+              }}
+            </form.Subscribe>
           </div>
           <Separator />
           {/* Tools */}
