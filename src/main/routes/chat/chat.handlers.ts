@@ -60,8 +60,14 @@ export const streamChat: AppRouteHandler<StreamChatRoute> = async (c) => {
     toolAccess: !!tools
   })
 
+  // only apply stored reasoning if the active model supports configurable reasoning
+  const supportsReasoning = !!model.reasoning?.supported && model.reasoning.type !== 'fixed'
+
   // generate provider specific options
-  const providerOptions = generateChatOptions(model.providerId, conversation?.reasoning)
+  const providerOptions = generateChatOptions(
+    model.providerId,
+    supportsReasoning ? conversation?.reasoning : undefined
+  )
 
   // stream the response from ai model
   const result = streamText({

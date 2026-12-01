@@ -221,7 +221,11 @@ const ChatOptionsPanel = ({
                             </Button>
                           )}
                         </div>
-                      ) : null}
+                      ) : (
+                        <p className="text-xs text-muted-foreground">
+                          Reasoning config not found for this model.
+                        </p>
+                      )}
                       {isInvalid && <FieldError errors={field.state.meta.errors} />}
                     </Field>
                   )

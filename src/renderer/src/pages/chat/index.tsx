@@ -160,7 +160,11 @@ const ChatPage = () => {
       },
       {
         body: {
-          model: { id: selectedModel.id, providerId: selectedModel.providerId },
+          model: {
+            id: selectedModel.id,
+            providerId: selectedModel.providerId,
+            reasoning: selectedModel.capabilities?.reasoning
+          },
           conversationId: selectedConversation?.id
         }
       }
