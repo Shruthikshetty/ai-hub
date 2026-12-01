@@ -119,7 +119,7 @@ export const getModelsV2 = createRoute({
 //route to get a model by provider is and model id
 export const getModelById = createRoute({
   method: 'get',
-  path: '/v2/model/:providerId/:modelId',
+  path: '/v2/model/{providerId}/{modelId}',
   tags: ['Model'],
   summary: 'Get a model by provider ID and model ID',
   request: {

@@ -99,12 +99,12 @@ function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) 
             id: model?.id ?? value.id,
             data: {
               name: value.name,
-              description: value?.description || undefined,
+              description: value?.description || null,
               inputs: value.inputs as Modality[],
               outputs: value.outputs as Modality[],
               originProvider: value.originProvider,
               capabilities: modelCapabilitiesSchema.parse(value.capabilities),
-              imageOptions: parsedImageOptions ?? undefined
+              imageOptions: parsedImageOptions
             }
           },
           {
