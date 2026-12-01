@@ -1,5 +1,4 @@
 import { PROVIDERS_WITH_SEARCH_TOOL } from '@common/constants/global.constants'
-import { VOICE_OPTIONS } from '@common/constants/voices.constants'
 import { FetchConversationWithMessagesResponseType } from '@common/schemas/conversation.schema'
 import AppModelSelector from '@renderer/components/model-selector'
 import ResizableSidePanel from '@renderer/components/resizable-side-panel'
@@ -22,6 +21,7 @@ import {
   chatOptionsValidationSchema
 } from '@renderer/schemas/chat-options-validation.schema'
 import { useUpdateConversationById } from '@renderer/services/conversation'
+import { useFetchModelsV2 } from '@renderer/services/model'
 import { useFetchProviders } from '@renderer/services/provider'
 import useSelectedModel from '@renderer/state-management/selected-model.store'
 import { useForm } from '@tanstack/react-form'
@@ -45,6 +45,7 @@ const ChatOptionsPanel = ({
   const { mutate: updateConversationById } = useUpdateConversationById()
   // subscribe to the currently selected chat model
   const selectedModel = useSelectedModel((state) => state.models['chat'] ?? null)
+  const { data: ttsModelsData } = useFetchModelsV2({ output: 'audio', hidden: false })
   const reasoningConfig = selectedModel?.capabilities?.reasoning
   const reasoningOptions = useMemo(() => {
     if (!reasoningConfig?.supported || reasoningConfig.type === 'fixed') return []
@@ -456,14 +457,13 @@ const ChatOptionsPanel = ({
                               const isModelInvalid =
                                 modelIdField.state.meta.isTouched &&
                                 !modelIdField.state.meta.isValid
-
-                              // derive available voices for the selected provider
-                              const selectedProvider = providerField.state.value as
-                                string | undefined
-                              const voiceOptions: readonly { id: string; label: string }[] =
-                                selectedProvider && selectedProvider in VOICE_OPTIONS
-                                  ? VOICE_OPTIONS[selectedProvider as keyof typeof VOICE_OPTIONS]
-                                  : []
+                              // get voice options from the controlled TTS model
+                              const activeTtsModel = ttsModelsData?.data?.find(
+                                (m) =>
+                                  m.providerId === providerField.state.value &&
+                                  m.id === modelIdField.state.value
+                              )
+                              const voiceOptions = activeTtsModel?.ttsOptions?.voices ?? []
 
                               return (
                                 <Field className="flex flex-col gap-2 my-2 animate-in fade-in slide-in-from-top-1">
@@ -473,10 +473,11 @@ const ChatOptionsPanel = ({
                                   </p>
                                   {/* Model selector */}
                                   <AppModelSelector
-                                    modelType="tts"
+                                    controlled
+                                    selectedModelId={modelIdField.state.value}
+                                    selectedProvider={providerField.state.value}
                                     output="audio"
                                     className="border border-input bg-input/30"
-                                    disableDefaultSelection
                                     onSelect={(selected) => {
                                       providerField.handleChange(selected.providerId)
                                       modelIdField.handleChange(selected.id)

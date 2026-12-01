@@ -36,7 +36,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './
 import { handleNumberChangeWithNull } from '@renderer/lib/form.utils'
 import { useFetchProviders } from '@renderer/services/provider'
 import { PROVIDERS_WITH_SEARCH_TOOL } from '@common/constants/global.constants'
-import { VOICE_OPTIONS } from '@common/constants/voices.constants'
+import { useFetchModelsV2 } from '@renderer/services/model'
 import AppModelSelector from '@renderer/components/model-selector'
 
 /**
@@ -77,6 +77,7 @@ const ConnectorCard = ({
 
   // fetch the providers list for search tool
   const { data: providers } = useFetchProviders()
+  const { data: ttsModelsData } = useFetchModelsV2({ output: 'audio', hidden: false })
   // filter out the options for search which are enabled by user
   const searchProvidersOptions = useMemo(() => {
     if (!providers?.data) return []
@@ -561,14 +562,12 @@ const ConnectorCard = ({
                                     modelIdField.state.meta.isTouched &&
                                     !modelIdField.state.meta.isValid
 
-                                  const selectedProvider = providerField.state.value as
-                                    string | undefined
-                                  const voiceOptions: readonly { id: string; label: string }[] =
-                                    selectedProvider && selectedProvider in VOICE_OPTIONS
-                                      ? VOICE_OPTIONS[
-                                          selectedProvider as keyof typeof VOICE_OPTIONS
-                                        ]
-                                      : []
+                                  const activeTtsModel = ttsModelsData?.data?.find(
+                                    (m) =>
+                                      m.providerId === providerField.state.value &&
+                                      m.id === modelIdField.state.value
+                                  )
+                                  const voiceOptions = activeTtsModel?.ttsOptions?.voices ?? []
 
                                   return (
                                     <Field className="flex flex-col gap-2 my-1 animate-in fade-in slide-in-from-top-1">
