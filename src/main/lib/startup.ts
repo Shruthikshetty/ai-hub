@@ -64,19 +64,18 @@ export async function syncInitialModelCatalog(): Promise<void> {
       .where(eq(models.source, 'github'))
       .limit(1)
 
-    const lastSyncedAt = existing[0]?.syncedAt
     // if no models loaded yet
     if (existing.length > 0) {
-      return
-    }
-    // if not older than configure time period
-    if (lastSyncedAt) {
-      const resyncCutoff = new Date()
-      resyncCutoff.setDate(resyncCutoff.getDate() - MODEL_RESYNC_DAYS)
+      const lastSyncedAt = existing[0]?.syncedAt
+      // if not older than configure time period
+      if (lastSyncedAt) {
+        const resyncCutoff = new Date()
+        resyncCutoff.setDate(resyncCutoff.getDate() - MODEL_RESYNC_DAYS)
 
-      // skip if synced more recently than MODEL_RESYNC_DAYS ago
-      if (lastSyncedAt > resyncCutoff) {
-        return
+        // skip if synced more recently than MODEL_RESYNC_DAYS ago
+        if (lastSyncedAt > resyncCutoff) {
+          return
+        }
       }
     }
 
