@@ -20,7 +20,7 @@ export const generateSpeechFromText: AppRouteHandler<GenerateSpeechFromTextRoute
 
   // get the provider as per user model
   const modelProvider = await getProviderInstanceTTS({
-    provider: model.provider
+    provider: model.providerId
   })
 
   // check if provider is capable of generating tts
@@ -34,7 +34,7 @@ export const generateSpeechFromText: AppRouteHandler<GenerateSpeechFromTextRoute
     )
   }
 
-  // generate speech @TODO will be modified and made selectable model and voice
+  // generate speech
   const { audio } = await generateSpeech({
     model: modelProvider.speech(model.id),
     text,
@@ -61,7 +61,7 @@ export const generateSpeechFromText: AppRouteHandler<GenerateSpeechFromTextRoute
       mediaUrl,
       relativePath,
       modelId: model.id,
-      provider: model.provider,
+      provider: model.providerId,
       // optional files required if tts to be linked to chat message
       chatId: chatId ?? null,
       messageId: messageId ?? null

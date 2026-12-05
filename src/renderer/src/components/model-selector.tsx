@@ -15,10 +15,9 @@ import ModelItem from './model-item'
 import { useFetchModels } from '@renderer/services/model'
 import { useFetchProviders } from '@renderer/services/provider'
 import useSelectedModel from '@renderer/state-management/selected-model.store'
-import { ModelIOType, ModelSchemaType } from '@common/schemas/model.schema'
-
 import { errorToast } from '@renderer/lib/toast-wrapper'
 import { Skeleton } from './ui/skeleton'
+import { Modality, ModelGetSchema } from '@common/db-schemas/model.schema'
 
 // lets you select the various models from all the available providers
 function AppModelSelector({
@@ -32,10 +31,10 @@ function AppModelSelector({
   selectedModelId,
   selectedProvider
 }: {
-  output?: ModelIOType
+  output?: Modality
   disableDefaultSelection?: boolean
   modelType?: string
-  onSelect?: (model: ModelSchemaType) => void
+  onSelect?: (model: ModelGetSchema) => void
   disabled?: boolean
   className?: string
   controlled?: boolean
@@ -48,7 +47,7 @@ function AppModelSelector({
     error,
     isSuccess,
     isLoading: modelsLoading
-  } = useFetchModels({ output })
+  } = useFetchModels({ output, hidden: false })
   // fetch all the provider list
   const { data: providersData, isLoading: providersLoading } = useFetchProviders()
   // get the loading state of both
@@ -62,10 +61,10 @@ function AppModelSelector({
 
   //Group models once O(M) instead of filtering in the render loop O(P*M) this
   const modelsByProvider = useMemo(() => {
-    const groups: Record<string, ModelSchemaType[]> = {}
+    const groups: Record<string, ModelGetSchema[]> = {}
     modelsData?.data?.forEach((m) => {
-      if (!groups[m.provider]) groups[m.provider] = []
-      groups[m.provider].push(m)
+      if (!groups[m.providerId]) groups[m.providerId] = []
+      groups[m.providerId].push(m)
     })
     return groups
   }, [modelsData])
@@ -83,7 +82,8 @@ function AppModelSelector({
       if (!selectedModelId) return null
       return (
         modelsData?.data?.find(
-          (m) => m.id === selectedModelId && (!selectedProvider || m.provider === selectedProvider)
+          (m) =>
+            m.id === selectedModelId && (!selectedProvider || m.providerId === selectedProvider)
         ) ?? null
       )
     }
@@ -117,7 +117,7 @@ function AppModelSelector({
           <Skeleton className="w-20 h-4 rounded-sm bg-accent-foreground" />
         ) : (
           <PromptInputButton className={className} disabled={disabled}>
-            <ModelSelectorLogo provider={model?.provider ?? ''} />
+            <ModelSelectorLogo provider={model?.providerId ?? ''} />
 
             {model?.name ? (
               <ModelSelectorName>{model?.name}</ModelSelectorName>
@@ -138,7 +138,7 @@ function AppModelSelector({
             >
               {modelsByProvider[provider.provider]?.map((m) => (
                 <ModelItem
-                  key={`${m.provider}-${m.id}`}
+                  key={`${m.providerId}-${m.id}`}
                   model={m}
                   onSelect={(selected) => {
                     if (!controlled) {

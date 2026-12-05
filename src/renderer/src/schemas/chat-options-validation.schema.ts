@@ -1,3 +1,4 @@
+import { REASONING_EFFORT_LEVELS } from '@common/constants/models.constants'
 import { z } from 'zod'
 
 // tools validation schema
@@ -82,6 +83,7 @@ export const chatOptionsValidationSchema = z.object({
   systemPrompt: z.string().nullish(),
   metadata: z.boolean(),
   tools: chatToolsValidationSchema,
+  reasoning: z.enum(REASONING_EFFORT_LEVELS).nullish(),
   additionalOptions: chatAdditionalOptionsValidationSchema
 })
 

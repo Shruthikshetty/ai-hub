@@ -9,8 +9,7 @@ import {
   internalServerErrorDocObject,
   zodValidationErrorDocObject
 } from '../../constants/doc-constants'
-import { AppUIMessage } from '../../../common/schemas/messages.schema'
-import { modelSchema } from '../../../common/schemas/model.schema'
+import { streamChatRequestSchema } from '../../../common/schemas/chat.schema'
 
 // route to stream chat response
 export const streamChat = createRoute({
@@ -22,11 +21,7 @@ export const streamChat = createRoute({
       required: true,
       content: {
         'application/json': {
-          schema: z.object({
-            messages: z.array(z.any()) as unknown as z.ZodType<AppUIMessage[]>, // allowing with loose types to  allow dynamic tool parts like external mcp , tools
-            model: modelSchema,
-            conversationId: z.number()
-          })
+          schema: streamChatRequestSchema
         }
       },
       description: 'request body for chat route'

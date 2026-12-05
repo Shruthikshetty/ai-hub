@@ -18,7 +18,6 @@ import { useFetchInfiniteMedia } from '@renderer/services/media'
 import { useGenerateSpeech } from '@renderer/services/tts'
 import useSelectedModel from '@renderer/state-management/selected-model.store'
 import { useRef, useState } from 'react'
-import { VOICE_OPTIONS } from '@common/constants/voices.constants'
 import GeneratedAudioDisplay from '@renderer/components/generated-audio-display'
 import { Volume2 } from 'lucide-react'
 import { VirtuosoGrid, VirtuosoGridHandle } from 'react-virtuoso'
@@ -42,7 +41,7 @@ const TTSPage = () => {
   const model = useSelectedModel((state) => state.models['audio'])
 
   // derive the voice options for the selected model
-  const voiceOptions = VOICE_OPTIONS?.[model?.provider as keyof typeof VOICE_OPTIONS] ?? []
+  const voiceOptions = model?.ttsOptions?.voices ?? []
 
   // fetch all the list of generated media
   const {

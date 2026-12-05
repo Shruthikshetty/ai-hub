@@ -17,6 +17,7 @@ AI Hub is your personal AI aggregator built on the **Bring Your Own Key (BYOK)**
 - **Voice Generation (TTS)**: Dedicated text-to-speech synthesis view powered by ElevenLabs.
 - **Telegram Bot Connector**: Interact with your models externally with Telegram integration, command handling, and configurable message limits.
 - **Reasoning Support**: Native support for reasoning/thinking models (e.g., GPT-5, Grok).
+- **Model Catalog & Custom Models**: Built-in model catalog with automatic & manual sync, favorites/hiding, and custom model support for local providers (Ollama, LM Studio) or missing models.
 - **Secure Key Management**: API keys are encrypted at rest using AES encryption.
 - **Modern UI/UX**: Stunning interface with Light, Dark, and System theme support.
 
@@ -31,7 +32,7 @@ Get the latest version of AI Hub for your operating system:
 | **Linux**   | [Download .AppImage / .deb](https://github.com/shruthikshetty/ai-hub/releases/latest) |
 
 > [!TIP]
-> After downloading, just run the installer and you're ready to go! No complex setup required.
+> After downloading, just run the installer and you're ready to go! No complex setup required. See the [Getting Started Guide](./docs/getting-started.md) for configuring providers, syncing the model catalog, and adding local models (Ollama, LM Studio).
 
 ## 🔌 Supported Providers
 
@@ -39,6 +40,12 @@ AI Hub supports a wide range of cloud and local providers:
 
 - **Cloud Providers**: OpenAI, Google AI Studio, OpenRouter, Groq, xAI, Together AI, Fireworks AI, Vercel AI Gateway, Hugging Face, Mistral, Cerebras, Cohere, Alibaba Cloud, Nvidia NIM, ElevenLabs, Ninja Chat, OpenCode, Poe.
 - **Local & Custom Providers**: Ollama, LM Studio, Custom OpenAI-compatible endpoints.
+
+## 📚 Documentation & Additional Reads
+
+- [Getting Started Guide](./docs/getting-started.md) — Quick start, provider setup, syncing the model catalog, and adding local/custom models (Ollama, LM Studio).
+- [Provider Matrix](./docs/provider-matrix.md) — Feature and capability support across providers (Chat, Image, Video, TTS, Web Search, etc.).
+- [Security & Privacy Guide](./docs/security.md) — How API keys, chats, and local data are encrypted and handled.
 
 ## 🛠️ Tech Stack
 
@@ -185,37 +192,55 @@ The packaged application will be available in the `dist/` directory.
 ### Dashboard
 
 The central hub for all AI-powered modules.
-![Dashboard](./resources/app-dashboard.png)
+![Dashboard](./screenshots/app-dashboard.png)
 
-### Chat Interface
+### Chat & Tools
 
-Intuitive conversational experience with multi-model support and integrated tool capabilities.
-![Chat Main](./resources/chat-main.png)
+Intuitive conversational experience with multi-model support, reasoning, and integrated tool capabilities.
+![Chat Main](./screenshots/chat-main.png)
+
+Equip models with built-in Web Search, Image Generation, Profile Access, and custom MCP servers.
+![Tools and MCP](./screenshots/tools-and-mcp.png)
 
 ### Image Generation & Details
 
 Create stunning visuals with built-in image generation capabilities using available image models.
-![Image Generation](./resources/image-gen.png)
+![Image Generation](./screenshots/image-gen.png)
 
 View detailed metadata and actions for each generated image.
-![Image Details](./resources/image-details.png)
+![Image Details](./screenshots/image-details.png)
 
 ### Video Generation
 
 Generate dynamic videos directly from prompts using supported models. Browse your creations in a gallery featuring an organic hover-to-play tile interface.
-![Video Generation](./resources/video-gen.png)
+![Video Generation](./screenshots/video-gen.png)
 
-### Personal Profile
+### Voice Generation (TTS)
 
-Manage your identity and app-wide preferences.
-![User Profile](./resources/user-profile.png)
+Synthesize natural-sounding speech with configurable voices, formats, and speeds.
+![Voice Generation TTS](./screenshots/tts-options.png)
 
 ### AI Providers
 
 Securely manage and switch between various AI service providers.
-![AI Providers](./resources/ai-providers.png)
+![AI Providers](./screenshots/ai-providers.png)
+
+### Model Catalog
+
+Browse, search, favorite, hide, sync, and add custom or local models (Ollama, LM Studio).
+![Model Catalog](./screenshots/model-catalog.png)
+
+### Connectors
+
+Configure external integrations such as the Telegram bot connector.
+![Connectors](./screenshots/connectors-tab.png)
+
+### Personal Profile
+
+Manage your identity and app-wide preferences.
+![User Profile](./screenshots/user-profile.png)
 
 ### Themes
 
 Switch between light and dark themes.
-![Themes](./resources/themes.png)
+![Themes](./screenshots/themes.png)

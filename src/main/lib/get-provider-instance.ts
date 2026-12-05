@@ -1,6 +1,6 @@
 import { createOpenAI } from '@ai-sdk/openai'
 import { createAnthropic } from '@ai-sdk/anthropic'
-import { ModelProviderType, ModelSchemaType } from '../../common/schemas/model.schema'
+import { ModelProviderType } from '../../common/schemas/model.schema'
 import db from '../db'
 import { decryptText } from '../../common/utils/encryption.util'
 import { createGateway } from 'ai'
@@ -27,7 +27,7 @@ export async function getProviderInstanceModel({
   provider,
   toolAccess
 }: {
-  provider: ModelSchemaType['provider']
+  provider: string
   toolAccess?: boolean
 }) {
   // get the provider details
@@ -181,11 +181,14 @@ export async function getProviderInstanceModel({
       return noKeepInstance
     }
     case 'nano-gpt': {
-      const nanoGptInstance = createOpenAI({
+      const nanoGptInstance = createOpenAICompatible({
         name: 'nano-gpt',
         baseURL: 'https://nano-gpt.com/api/v1',
+        includeUsage: true,
         apiKey
       })
+      // assign imageModel to image such that our handlers are not disturbed
+      Object.assign(nanoGptInstance, { image: nanoGptInstance.imageModel })
       return nanoGptInstance
     }
     case 'mistral': {
@@ -235,11 +238,7 @@ export async function getProviderInstanceModel({
 }
 
 // get provider instance for tts
-export async function getProviderInstanceTTS({
-  provider
-}: {
-  provider: ModelSchemaType['provider']
-}) {
+export async function getProviderInstanceTTS({ provider }: { provider: string }) {
   // get the provider details
   const providerDetails = await db.query.providers.findFirst({
     where: (providers, { eq }) => eq(providers.provider, provider)

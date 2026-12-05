@@ -8,7 +8,7 @@ import type {
   ConversationAdditionalOptionType,
   ConversationToolsSchemaType
 } from '../schemas/conversation.schema'
-import { REASONING_OPTIONS } from '../constants/global.constants'
+import { REASONING_EFFORT_LEVELS } from '../constants/models.constants'
 
 //tables ----------->
 export const conversations = sqliteTable(
@@ -18,7 +18,7 @@ export const conversations = sqliteTable(
     title: text().default('New Chat'),
     modelId: text().notNull(), // current selected model
     provider: text().notNull(), //  current selected provider
-    reasoning: text({ enum: REASONING_OPTIONS }).default('none'),
+    reasoning: text({ enum: REASONING_EFFORT_LEVELS }),
     systemPrompt: text(),
     metadata: integer({ mode: 'boolean' }).notNull().default(true),
     tools: text({ mode: 'json' })

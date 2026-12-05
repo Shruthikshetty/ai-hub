@@ -29,7 +29,6 @@ export const EXT_TO_MIME: Record<string, string> = {
 // For AES, this is always 16 bytes
 export const IV_LENGTH = 16
 
-//@TODO get the icons locally
 //All Providers configured in app this is loaded in the app on first launch
 export const AVAILABLE_PROVIDERS_DEFAULT_DETAILS = [
   {
@@ -283,7 +282,7 @@ export const AVAILABLE_PROVIDERS_DEFAULT_DETAILS = [
     name: 'Google Vertex AI',
     icon: 'https://unpkg.com/@lobehub/icons-static-svg@1.102.0/icons/vertexai.svg',
     enabled: false,
-    apiKey: 'your-project-id:your-api-key',
+    apiKey: '',
     note: 'Enter credentials in the format: <project-id>:<api-key>',
     server: false,
     siteUrl: 'https://cloud.google.com/vertex-ai',
@@ -318,8 +317,6 @@ export const AVAILABLE_PROVIDER_LIST = [
   'nokeep',
   'nano-gpt'
 ] as const
-
-export const REASONING_OPTIONS = ['none', 'low', 'medium', 'high'] as const
 
 //order matters
 export const MEDIA_TYPE = ['image', 'video', 'tts'] as const

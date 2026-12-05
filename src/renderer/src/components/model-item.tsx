@@ -5,28 +5,28 @@ import {
   ModelSelectorLogo,
   ModelSelectorName
 } from './ai-elements/model-selector'
-import { ModelSchemaType } from '@common/schemas/model.schema'
+import { ModelGetSchema } from '@common/db-schemas/model.schema'
 
 const ModelItem = ({
   model,
   selectedModel,
   onSelect
 }: {
-  model: ModelSchemaType
-  selectedModel: ModelSchemaType | null
-  onSelect: (model: ModelSchemaType) => void
+  model: ModelGetSchema
+  selectedModel: ModelGetSchema | null
+  onSelect: (model: ModelGetSchema) => void
 }) => {
   const handleSelect = useCallback(() => onSelect(model), [onSelect, model])
 
   return (
     <ModelSelectorItem
-      key={`${model.provider}:${model.id}`}
+      key={`${model.providerId}:${model.id}`}
       onSelect={handleSelect}
-      value={`${model.provider}:${model.id}`}
+      value={`${model.providerId}:${model.id}`}
     >
-      <ModelSelectorLogo provider={model.provider} />
+      <ModelSelectorLogo provider={model.providerId} />
       <ModelSelectorName>{model.name}</ModelSelectorName>
-      {selectedModel?.id === model.id && selectedModel?.provider === model.provider ? (
+      {selectedModel?.id === model.id && selectedModel?.providerId === model.providerId ? (
         <CheckIcon className="ml-auto size-4" />
       ) : (
         <div className="ml-auto size-4" />
