@@ -2,7 +2,8 @@ import {
   imageOptionsSchema,
   Modality,
   modelCapabilitiesSchema,
-  ModelGetSchema
+  ModelGetSchema,
+  ttsOptionsSchema
 } from '@common/db-schemas/model.schema'
 import { Button } from '@renderer/components/ui/button'
 import { handleStringChange } from '@renderer/lib/form.utils'
@@ -25,6 +26,7 @@ import { MODALITIES, TTS_OUTPUT_FORMATS } from '@common/constants/models.constan
 import { MODEL_CAPABILITY_OPTIONS, ORIGIN_PROVIDERS } from '@renderer/constants/screen.constants'
 import { useAddModel, useUpdateModel } from '@renderer/services/model'
 import { MultiInput } from './multi-input'
+import { TtsVoicesInput } from './tts-voices-input'
 import { Switch } from './ui/switch'
 
 type CustomModelFormProps = {
@@ -75,6 +77,10 @@ function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) 
             })
           : null
 
+      const hasAudioOutput = value.outputs.includes('audio')
+      const parsedTtsOptions =
+        hasAudioOutput && value.ttsOptions ? ttsOptionsSchema.parse(value.ttsOptions) : null
+
       if (type === 'ADD') {
         addModel(
           {
@@ -88,8 +94,7 @@ function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) 
             originProvider: value.originProvider,
             capabilities: modelCapabilitiesSchema.parse(value.capabilities),
             imageOptions: parsedImageOptions,
-            //@TODO yet to be added
-            ttsOptions: null,
+            ttsOptions: parsedTtsOptions,
             videoOptions: null
           },
           {
@@ -110,7 +115,8 @@ function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) 
               outputs: value.outputs as Modality[],
               originProvider: value.originProvider,
               capabilities: modelCapabilitiesSchema.parse(value.capabilities),
-              imageOptions: parsedImageOptions
+              imageOptions: parsedImageOptions,
+              ttsOptions: parsedTtsOptions
             }
           },
           {
@@ -547,6 +553,21 @@ function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) 
                     return (
                       <div className="flex flex-col gap-5">
                         <h3 className="text-sm font-medium">Speech Output Options</h3>
+                        <Field data-invalid={isInvalid}>
+                          <FieldLabel>Voices</FieldLabel>
+                          <TtsVoicesInput
+                            value={current.voices ?? []}
+                            onChange={(voices) =>
+                              field.handleChange({
+                                ...current,
+                                voices
+                              })
+                            }
+                          />
+                          <FieldDescription>
+                            Add the voices supported by this model (e.g. alloy, echo).
+                          </FieldDescription>
+                        </Field>
                         <Field data-invalid={isInvalid}>
                           <FieldLabel>Output Formats</FieldLabel>
                           <ToggleGroup
