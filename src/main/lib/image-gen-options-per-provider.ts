@@ -38,7 +38,8 @@ export const generateImageProviderBasedOption = ({
     case 'custom':
       return {
         [provider]: {
-          response_format: 'b64_json'
+          response_format: 'b64_json',
+          ...(quality ? { quality } : {})
         }
       }
     default:
