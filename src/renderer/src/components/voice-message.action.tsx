@@ -111,15 +111,7 @@ const VoiceMessageAction = ({
         voice: conversation.additionalOptions?.speech?.voice,
         model: {
           id: conversation.additionalOptions?.speech?.model.id,
-          name: conversation.additionalOptions?.speech?.model.name,
-          provider: conversation.additionalOptions?.speech?.model.provider,
-          inputs: ['text'],
-          outputs: ['audio'],
-          capabilities: {
-            realtime: false,
-            videoReasoning: false,
-            vision: false
-          }
+          providerId: conversation.additionalOptions?.speech?.model.provider
         }
       },
       {

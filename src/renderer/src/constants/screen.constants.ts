@@ -19,7 +19,8 @@ import {
   Video,
   Volume2,
   Unplug,
-  Wrench
+  Wrench,
+  Boxes
 } from 'lucide-react'
 
 // side tray items (do not change order add new items at the end)
@@ -118,6 +119,10 @@ export const SETTINGS_TABS = [
   {
     name: 'Tools',
     icon: Wrench
+  },
+  {
+    name: 'Catalog',
+    icon: Boxes
   }
 ] as const
 
@@ -205,3 +210,30 @@ export const LOADING_VIDEO_MEDIA_ITEM = {
   messageId: null,
   createdAt: null
 }
+
+// known origin providers for custom model creation
+export const ORIGIN_PROVIDERS = [
+  { value: 'custom', label: 'Custom' },
+  { value: 'openai', label: 'OpenAI' },
+  { value: 'anthropic', label: 'Anthropic' },
+  { value: 'google', label: 'Google' },
+  { value: 'xai', label: 'xAI' },
+  { value: 'meta', label: 'Meta' },
+  { value: 'mistral', label: 'Mistral' },
+  { value: 'deepseek', label: 'DeepSeek' },
+  { value: 'qwen', label: 'Qwen' },
+  { value: 'cohere', label: 'Cohere' }
+] as const
+
+// boolean capability toggles for custom model creation
+export const MODEL_CAPABILITY_OPTIONS = [
+  { key: 'vision', label: 'Vision' },
+  { key: 'functionCalling', label: 'Function Calling' },
+  { key: 'webSearch', label: 'Web Search' },
+  { key: 'codeExecution', label: 'Code Execution' },
+  { key: 'fileInput', label: 'File Input' },
+  { key: 'realtime', label: 'Realtime' },
+  { key: 'videoReasoning', label: 'Video Reasoning' },
+  { key: 'supportsStreaming', label: 'Streaming' },
+  { key: 'supportsSystemPrompt', label: 'System Prompt' }
+] as const

@@ -14,5 +14,6 @@ export const modelRouter = createRouter()
   .openapi(routes.deleteModel, handlers.deleteModel)
   .openapi(routes.updateModel, handlers.updateModel)
   .openapi(routes.syncCatalog, handlers.syncCatalog)
+  .openapi(routes.getModelById, handlers.getModelById)
 
 export default modelRouter

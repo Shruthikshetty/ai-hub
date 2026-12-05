@@ -6,6 +6,7 @@ import * as HTTP_STATUS_CODES from '../../constants/http-status-codes.constants'
 import {
   AddModelRoute,
   DeleteModelRoute,
+  GetModelByIdRoute,
   GetModelsRoute,
   GetModelsV2Route,
   SyncCatalogRoute,
@@ -17,6 +18,7 @@ import { and, eq } from 'drizzle-orm'
 import { models } from '../../db/schema'
 import { syncModelCatalog } from '../../lib/model-catalog-sync'
 import axios from 'axios'
+import { matchesSearchTokens } from '../../../common/utils/search.util'
 import {
   REMOTE_MODEL_CATALOG_TIMEOUT,
   REMOTE_MODEL_CATALOG_URL
@@ -58,7 +60,7 @@ export const getModels: AppRouteHandler<GetModelsRoute> = async (c) => {
 
 // handler to get all the list of models available from local database (V2)
 export const getModelsV2: AppRouteHandler<GetModelsV2Route> = async (c) => {
-  const { output, providerId, hidden } = c.req.valid('query')
+  const { output, providerId, hidden, isFavorite, search, sortFav } = c.req.valid('query')
 
   // get all the providers that are enabled and not hidden
   const enabledProviders = await db.query.providers.findMany({
@@ -88,13 +90,13 @@ export const getModelsV2: AppRouteHandler<GetModelsV2Route> = async (c) => {
       and(
         inArray(model.providerId, targetProviders),
         eq(model.isDeprecated, false),
-        eq(model.isHidden, hidden ?? false)
+        hidden !== undefined ? eq(model.isHidden, hidden) : undefined,
+        isFavorite !== undefined ? eq(model.isFavorite, isFavorite) : undefined
       ),
-    orderBy: (model, { desc, asc }) => [
-      desc(model.isFavorite),
-      asc(model.sortOrder),
-      asc(model.name)
-    ]
+    orderBy: (model, { desc, asc }) =>
+      sortFav
+        ? [desc(model.isFavorite), asc(model.sortOrder), asc(model.name)]
+        : [asc(model.sortOrder), asc(model.name)]
   })
 
   // filter models by output modality if requested
@@ -102,11 +104,49 @@ export const getModelsV2: AppRouteHandler<GetModelsV2Route> = async (c) => {
     modelsList = modelsList.filter((model) => (model.outputs ?? []).includes(output))
   }
 
+  // filter models by search query (name, id, or provider) if requested
+  if (search?.trim()) {
+    modelsList = modelsList.filter((model) =>
+      matchesSearchTokens(search, [model.name, model.id, model.providerId])
+    )
+  }
+
   // send response
   return c.json(
     {
       success: true,
       data: modelsList
+    },
+    HTTP_STATUS_CODES.OK
+  )
+}
+
+// handler to get a single model by provider and model id
+export const getModelById: AppRouteHandler<GetModelByIdRoute> = async (c) => {
+  // get the id's fom params
+  const { providerId, modelId } = c.req.valid('param')
+
+  // get model by id from the db
+  const model = await db.query.models.findFirst({
+    where: and(eq(models.providerId, providerId), eq(models.id, modelId))
+  })
+
+  // if no model found
+  if (!model) {
+    return c.json(
+      {
+        success: false,
+        message: 'Model not found'
+      },
+      HTTP_STATUS_CODES.NOT_FOUND
+    )
+  }
+
+  // send response
+  return c.json(
+    {
+      success: true,
+      data: model
     },
     HTTP_STATUS_CODES.OK
   )

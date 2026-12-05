@@ -3,7 +3,6 @@
  */
 import { generateText, ModelMessage } from 'ai'
 import { getProviderInstanceModel } from './get-provider-instance'
-import { ModelSchemaType } from '../../common/schemas/model.schema'
 import db from '../db'
 import { conversations } from '../db/schema'
 import { eq } from 'drizzle-orm'
@@ -12,18 +11,20 @@ import { eq } from 'drizzle-orm'
  * this function generates a title for the conversation
  */
 export async function generateTitle({
-  model,
+  modelId,
+  providerId,
   message,
   conversationId
 }: {
-  model: ModelSchemaType
+  modelId: string
+  providerId: string
   message: string
   conversationId: number
 }) {
   try {
-    const modelProvider = await getProviderInstanceModel({ provider: model.provider })
+    const modelProvider = await getProviderInstanceModel({ provider: providerId })
     const result = await generateText({
-      model: modelProvider(model.id),
+      model: modelProvider(modelId),
       prompt: `Generate a very short title (max 7 words) for a conversation that starts with: "${message}". Reply with ONLY the title, no quotes.`
     })
     // up date the conversation title

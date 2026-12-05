@@ -1,0 +1,554 @@
+import {
+  imageOptionsSchema,
+  Modality,
+  modelCapabilitiesSchema,
+  ModelGetSchema
+} from '@common/db-schemas/model.schema'
+import { Button } from '@renderer/components/ui/button'
+import { handleStringChange } from '@renderer/lib/form.utils'
+import {
+  imageOptionsFormSchema,
+  modelFormValidationSchema,
+  ModelFormValidationSchemaType
+} from '@renderer/schemas/model-validation.schema'
+import { useForm } from '@tanstack/react-form'
+import { ArrowLeft, Check, Trash2 } from 'lucide-react'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from './ui/field'
+import { Input } from './ui/input'
+import { useFetchProviders } from '@renderer/services/provider'
+import { useMemo, useState } from 'react'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
+import { Textarea } from './ui/textarea'
+import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
+import { MODALITIES } from '@common/constants/models.constants'
+import { MODEL_CAPABILITY_OPTIONS, ORIGIN_PROVIDERS } from '@renderer/constants/screen.constants'
+import { useAddModel, useUpdateModel } from '@renderer/services/model'
+import { MultiInput } from './multi-input'
+import { Switch } from './ui/switch'
+
+type CustomModelFormProps = {
+  onBack: () => void
+  type?: 'ADD' | 'UPDATE'
+  model?: ModelGetSchema
+}
+
+/**
+ * Component to add a custom model
+ * @TODO this component is in progress
+ */
+function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) {
+  const initialImageDimensionMode: 'sizes' | 'aspectRatios' = model?.imageOptions?.aspectRatios
+    ?.length
+    ? 'aspectRatios'
+    : 'sizes'
+  const [imageDimensionMode, setImageDimensionMode] = useState<'sizes' | 'aspectRatios'>(
+    initialImageDimensionMode
+  )
+  // add custom model mutation
+  const { mutate: addModel } = useAddModel()
+  // update model mutation
+  const { mutate: updateModel } = useUpdateModel()
+
+  // model form
+  const form = useForm({
+    defaultValues: {
+      name: model?.name ?? '',
+      id: model?.id ?? '',
+      inputs: model?.inputs ?? [],
+      outputs: model?.outputs ?? [],
+      description: model?.description ?? '',
+      providerId: model?.providerId ?? '',
+      originProvider: model?.originProvider ?? 'custom',
+      capabilities: modelCapabilitiesSchema.parse(model?.capabilities ?? {}),
+      imageOptions: model?.imageOptions ? imageOptionsFormSchema.parse(model.imageOptions) : null
+    } as ModelFormValidationSchemaType,
+    validators: { onSubmit: modelFormValidationSchema },
+    onSubmit: async ({ value }) => {
+      const hasImageOutput = value.outputs.includes('image')
+      const parsedImageOptions =
+        hasImageOutput && value.imageOptions
+          ? imageOptionsSchema.parse({
+              ...value.imageOptions,
+              providerParamKey: value.imageOptions.aspectRatios?.length ? 'aspectRatio' : 'size'
+            })
+          : null
+
+      if (type === 'ADD') {
+        addModel(
+          {
+            name: value.name,
+            id: value.id,
+            inputs: value.inputs as Modality[],
+            outputs: value.outputs as Modality[],
+            description: value?.description ?? null,
+            providerId: value.providerId,
+            canonicalId: `${value.providerId}/${value.id}`,
+            originProvider: value.originProvider,
+            capabilities: modelCapabilitiesSchema.parse(value.capabilities),
+            imageOptions: parsedImageOptions,
+            //@TODO yet to be added
+            ttsOptions: null,
+            videoOptions: null
+          },
+          {
+            onSuccess: () => {
+              onBack()
+            }
+          }
+        )
+      } else {
+        updateModel(
+          {
+            providerId: model?.providerId ?? value.providerId,
+            id: model?.id ?? value.id,
+            data: {
+              name: value.name,
+              description: value?.description || null,
+              inputs: value.inputs as Modality[],
+              outputs: value.outputs as Modality[],
+              originProvider: value.originProvider,
+              capabilities: modelCapabilitiesSchema.parse(value.capabilities),
+              imageOptions: parsedImageOptions
+            }
+          },
+          {
+            onSuccess: () => {
+              onBack()
+            }
+          }
+        )
+      }
+    }
+  })
+
+  // fetch providers for dropdown menu
+  const { data: providersData } = useFetchProviders()
+
+  // get list of applicable providers
+  const providers = useMemo(
+    () => (providersData?.data ?? []).filter((p) => p.enabled && !p.hide),
+    [providersData?.data]
+  )
+
+  return (
+    <div className="h-full w-full px-[5%] py-4 flex flex-col gap-5">
+      {/* header */}
+      <div className="flex flex-col items-start gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={onBack}
+          className="-ml-2 text-muted-foreground hover:text-foreground cursor-pointer"
+        >
+          <ArrowLeft /> Back
+        </Button>
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-semibold">Add custom model</h1>
+          <p className="text-sm text-muted-foreground">
+            Use this for models missing from the catalog. Or your own custom models.
+          </p>
+        </div>
+      </div>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          e.stopPropagation()
+          form.handleSubmit()
+        }}
+        className="flex flex-col gap-5"
+      >
+        <FieldGroup>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            {/* display name  */}
+            <form.Field name="name">
+              {(field) => {
+                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+                return (
+                  <Field data-invalid={isInvalid}>
+                    <FieldLabel htmlFor={field.name}>Display Name</FieldLabel>
+                    <div className="flex gap-2">
+                      <Input
+                        id={field.name}
+                        name={field.name}
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        placeholder={'GPT 5 Mini'}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                      />
+                    </div>
+                    <FieldDescription>
+                      Enter the display name for the model. This will be used to identify the model
+                      in the UI.
+                    </FieldDescription>
+                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                  </Field>
+                )
+              }}
+            </form.Field>
+            {/* Model ID */}
+            <form.Field name="id">
+              {(field) => {
+                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+                return (
+                  <Field data-invalid={isInvalid}>
+                    <FieldLabel htmlFor={field.name}>Model ID</FieldLabel>
+                    <div className="flex gap-2">
+                      <Input
+                        id={field.name}
+                        name={field.name}
+                        value={field.state.value}
+                        onBlur={field.handleBlur}
+                        placeholder={'gpt-4o-mini'}
+                        disabled={type === 'UPDATE'}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                      />
+                    </div>
+                    <FieldDescription>
+                      Enter the provider specific model ID for this model. This has to be exactly
+                      same for the api to work
+                    </FieldDescription>
+                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                  </Field>
+                )
+              }}
+            </form.Field>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            {/* provider selector */}
+            <form.Field name="providerId">
+              {(field) => {
+                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+
+                return (
+                  <Field data-invalid={isInvalid}>
+                    <FieldLabel htmlFor={field.name}>Provider</FieldLabel>
+                    <Select
+                      value={field.state.value}
+                      disabled={type === 'UPDATE'}
+                      onValueChange={(value) => field.handleChange(value)}
+                    >
+                      <SelectTrigger id={field.name} className="min-w-30">
+                        <SelectValue placeholder="Select provider" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {providers.map((provider) => (
+                          <SelectItem key={provider.id} value={provider.provider}>
+                            {provider.name || provider.provider}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                  </Field>
+                )
+              }}
+            </form.Field>
+            {/* origin provider selector */}
+            <form.Field name="originProvider">
+              {(field) => {
+                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+
+                return (
+                  <Field data-invalid={isInvalid}>
+                    <FieldLabel htmlFor={field.name}>Origin Provider</FieldLabel>
+                    <Select
+                      value={field.state.value}
+                      onValueChange={(value) => field.handleChange(value)}
+                    >
+                      <SelectTrigger id={field.name} className="min-w-30">
+                        <SelectValue placeholder="Select origin provider" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ORIGIN_PROVIDERS.map((origin) => (
+                          <SelectItem key={origin.value} value={origin.value}>
+                            {origin.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FieldDescription>
+                      Original model creator (defaults to Custom).
+                    </FieldDescription>
+                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                  </Field>
+                )
+              }}
+            </form.Field>
+          </div>
+          {/* description text area */}
+          <form.Field name="description">
+            {(field) => {
+              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor={field.name}>Description</FieldLabel>
+                  <Textarea
+                    id={field.name}
+                    name={field.name}
+                    value={field.state.value ?? ''}
+                    onBlur={field.handleBlur}
+                    placeholder="Optional description of the model..."
+                    onChange={(e) => handleStringChange(e, field.handleChange)}
+                  />
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                </Field>
+              )
+            }}
+          </form.Field>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            {/* input multi select */}
+            <form.Field name="inputs">
+              {(field) => {
+                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+                return (
+                  <Field data-invalid={isInvalid}>
+                    <FieldLabel htmlFor={field.name}>Inputs</FieldLabel>
+                    <ToggleGroup
+                      type="multiple"
+                      variant={'outline'}
+                      spacing={2}
+                      value={field.state.value}
+                      className="flex-wrap"
+                      onValueChange={(val) => field.handleChange(val as Modality[])}
+                    >
+                      {MODALITIES.map((modality) => {
+                        const isSelected = field.state.value.includes(modality)
+                        return (
+                          <ToggleGroupItem
+                            key={modality}
+                            value={modality}
+                            className="capitalize cursor-pointer active:scale-95 data-[state=on]:border-primary data-[state=on]:hover:bg-primary/30 items-center transition-colors"
+                          >
+                            {isSelected && <Check className="size-3.5 text-success" />}
+                            {modality}
+                          </ToggleGroupItem>
+                        )
+                      })}
+                    </ToggleGroup>
+                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                  </Field>
+                )
+              }}
+            </form.Field>
+            {/* output multi select */}
+            <form.Field name="outputs">
+              {(field) => {
+                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+                return (
+                  <Field data-invalid={isInvalid}>
+                    <FieldLabel htmlFor={field.name}>Outputs</FieldLabel>
+                    <ToggleGroup
+                      type="multiple"
+                      variant={'outline'}
+                      spacing={2}
+                      value={field.state.value}
+                      className="flex-wrap"
+                      onValueChange={(val) => field.handleChange(val as Modality[])}
+                    >
+                      {MODALITIES.map((modality) => {
+                        const isSelected = field.state.value.includes(modality)
+                        return (
+                          <ToggleGroupItem
+                            key={modality}
+                            value={modality}
+                            className="capitalize cursor-pointer active:scale-95 data-[state=on]:border-primary data-[state=on]:hover:bg-primary/30 items-center transition-colors"
+                          >
+                            {isSelected && <Check className="size-3.5 text-success" />}
+                            {modality}
+                          </ToggleGroupItem>
+                        )
+                      })}
+                    </ToggleGroup>
+                    <FieldDescription>
+                      Please note usually most models only have one output
+                    </FieldDescription>
+                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                  </Field>
+                )
+              }}
+            </form.Field>
+          </div>
+          {/* capabilities multi select */}
+          <form.Field name="capabilities">
+            {(field) => {
+              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+              const selected = MODEL_CAPABILITY_OPTIONS.filter(
+                ({ key }) => field.state.value?.[key]
+              ).map(({ key }) => key)
+
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor={field.name}>Capabilities</FieldLabel>
+                  <ToggleGroup
+                    type="multiple"
+                    variant={'outline'}
+                    spacing={2}
+                    value={selected}
+                    className="flex-wrap"
+                    onValueChange={(vals) => {
+                      const next = { ...field.state.value }
+                      for (const { key } of MODEL_CAPABILITY_OPTIONS) {
+                        next[key] = vals.includes(key)
+                      }
+                      field.handleChange(next)
+                    }}
+                  >
+                    {MODEL_CAPABILITY_OPTIONS.map(({ key, label }) => {
+                      const isSelected = selected.includes(key)
+                      return (
+                        <ToggleGroupItem
+                          key={key}
+                          value={key}
+                          className="cursor-pointer active:scale-95 data-[state=on]:border-primary data-[state=on]:hover:bg-primary/30 items-center transition-colors"
+                        >
+                          {isSelected && <Check className="size-3.5 text-success" />}
+                          {label}
+                        </ToggleGroupItem>
+                      )
+                    })}
+                  </ToggleGroup>
+                  <FieldDescription>
+                    Select the capabilities supported by this model.
+                  </FieldDescription>
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                </Field>
+              )
+            }}
+          </form.Field>
+          {/* image options (only shown when outputs includes 'image') */}
+          <form.Subscribe selector={(state) => state.values.outputs.includes('image')}>
+            {(hasImageOutput) =>
+              hasImageOutput ? (
+                <form.Field name="imageOptions">
+                  {(field) => {
+                    const current = field.state.value ?? imageOptionsFormSchema.parse({})
+                    const isInvalid = field.state.meta.errors.length > 0
+
+                    return (
+                      <>
+                        <h3 className="text-sm font-medium">Image Options</h3>
+                        {/* size or aspect ratio selector */}
+                        <ToggleGroup
+                          type="single"
+                          variant="outline"
+                          value={imageDimensionMode}
+                          onValueChange={(mode) => {
+                            if (!mode) return
+                            const nextMode = mode as 'sizes' | 'aspectRatios'
+                            setImageDimensionMode(nextMode)
+                            field.handleChange({
+                              ...current,
+                              sizes: nextMode === 'sizes' ? current.sizes : [],
+                              aspectRatios:
+                                nextMode === 'aspectRatios' ? (current.aspectRatios ?? []) : null
+                            })
+                          }}
+                        >
+                          <ToggleGroupItem value="sizes" className="cursor-pointer">
+                            Sizes
+                          </ToggleGroupItem>
+                          <ToggleGroupItem value="aspectRatios" className="cursor-pointer">
+                            Aspect Ratios
+                          </ToggleGroupItem>
+                        </ToggleGroup>
+
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                          {imageDimensionMode === 'sizes' ? (
+                            <Field data-invalid={isInvalid}>
+                              <FieldLabel>Sizes (WxH)</FieldLabel>
+                              <MultiInput
+                                value={current.sizes ?? []}
+                                placeholder="e.g. 1024x1024"
+                                onChange={(sizes) =>
+                                  field.handleChange({
+                                    ...current,
+                                    sizes,
+                                    aspectRatios: null
+                                  })
+                                }
+                              />
+                              <FieldDescription>
+                                Format: width x height (1024x1024)
+                              </FieldDescription>
+                            </Field>
+                          ) : (
+                            <Field data-invalid={isInvalid}>
+                              <FieldLabel>Aspect Ratios (W:H)</FieldLabel>
+                              <MultiInput
+                                value={current.aspectRatios ?? []}
+                                placeholder="e.g. 16:9"
+                                onChange={(aspectRatios) =>
+                                  field.handleChange({
+                                    ...current,
+                                    sizes: [],
+                                    aspectRatios
+                                  })
+                                }
+                              />
+                              <FieldDescription>Format: width : height (16:9)</FieldDescription>
+                            </Field>
+                          )}
+
+                          <Field>
+                            <FieldLabel>Qualities</FieldLabel>
+                            <MultiInput
+                              value={current.qualities ?? []}
+                              placeholder="e.g. hd, standard"
+                              onChange={(qualities) =>
+                                field.handleChange({
+                                  ...current,
+                                  qualities: qualities.length > 0 ? qualities : null
+                                })
+                              }
+                            />
+                          </Field>
+                        </div>
+
+                        <div>
+                          <div className="flex flex-row gap-5 items-center">
+                            <FieldLabel htmlFor="supports-seed">Supports Seed</FieldLabel>
+                            <Switch
+                              id="supports-seed"
+                              checked={Boolean(current.supportsSeed)}
+                              onCheckedChange={(supportsSeed) =>
+                                field.handleChange({ ...current, supportsSeed })
+                              }
+                            />
+                          </div>
+                          <FieldDescription>
+                            Allow passing a deterministic seed for reproducible images.
+                          </FieldDescription>
+                        </div>
+
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </>
+                    )
+                  }}
+                </form.Field>
+              ) : null
+            }
+          </form.Subscribe>
+        </FieldGroup>
+        <div className="flex justify-center gap-2 pb-5">
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={() => {
+              form.reset()
+              setImageDimensionMode(initialImageDimensionMode)
+            }}
+            className="cursor-pointer active:scale-95 sm:min-w-25 md:min-w-35"
+          >
+            <Trash2 className="text-destructive size-4" /> reset
+          </Button>
+          <Button type="submit" className="cursor-pointer active:scale-95 md:min-w-35">
+            {type === 'UPDATE' ? 'Update Model' : 'Add Model'}
+          </Button>
+        </div>
+      </form>
+    </div>
+  )
+}
+
+export default CustomModelForm

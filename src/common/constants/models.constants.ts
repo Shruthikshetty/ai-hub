@@ -192,6 +192,18 @@ export const REASONING_EFFORT_LEVELS = [
   'max'
 ] as const
 
+export const REASONING_EFFORT_TO_BUDGET: Record<
+  Exclude<(typeof REASONING_EFFORT_LEVELS)[number], 'none'>,
+  number
+> = {
+  minimal: 1024,
+  low: 4096,
+  medium: 10240,
+  high: 24576,
+  xhigh: 32768,
+  max: 65536
+}
+
 export const REASONING_DEFAULT_STATES = ['enabled', 'disabled'] as const
 
 export const TTS_GENDERS = ['male', 'female', 'neutral'] as const

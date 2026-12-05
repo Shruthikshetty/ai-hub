@@ -4,7 +4,7 @@ import {
   IMAGE_GEN_OPTIONS,
   IMAGE_GEN_SEED_LIMITS
 } from '@common/constants/image-gen.constants'
-import { ModelSchemaType } from '@common/schemas/model.schema'
+import { ModelGetSchema } from '@common/db-schemas/model.schema'
 import ResizableSidePanel from '@renderer/components/resizable-side-panel'
 import { Input } from '@renderer/components/ui/input'
 import { Label } from '@renderer/components/ui/label'
@@ -32,13 +32,13 @@ const ImageOptionsPanel = ({
 }: {
   isOpen: boolean
   setIsOpen: (isOpen: boolean) => void
-  model: ModelSchemaType | null
+  model: ModelGetSchema | null
 }) => {
   // get the state from the store for image options
   const { setSize, setQuality, size, quality, setSeed, seed, setAspectRatio, aspectRatio } =
     useImagOptions()
   // Get active options based on the selected model's provider
-  const provider = model?.provider
+  const provider = model?.providerId
   const options = provider ? IMAGE_GEN_OPTIONS?.[provider] : undefined
 
   // keep track of the provider during the current component mount cycle

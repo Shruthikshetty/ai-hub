@@ -47,6 +47,11 @@ export const modelResponseSchemaV2 = z.object({
   data: z.array(modelsGetSchema)
 })
 
+export const getModelByProviderAndIdResponse = z.object({
+  success: z.boolean(),
+  data: modelsGetSchema
+})
+
 export const modelAddResponse = z.object({
   success: z.boolean(),
   data: modelsGetSchema,

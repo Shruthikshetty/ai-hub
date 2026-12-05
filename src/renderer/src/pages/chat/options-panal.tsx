@@ -1,12 +1,10 @@
 import { PROVIDERS_WITH_SEARCH_TOOL } from '@common/constants/global.constants'
-import { VOICE_OPTIONS } from '@common/constants/voices.constants'
 import { FetchConversationWithMessagesResponseType } from '@common/schemas/conversation.schema'
 import AppModelSelector from '@renderer/components/model-selector'
 import ResizableSidePanel from '@renderer/components/resizable-side-panel'
 import TokensUsedCard from '@renderer/components/tokens-used-card'
 import { Button } from '@renderer/components/ui/button'
 import { FieldError, FieldGroup, FieldLabel, Field } from '@renderer/components/ui/field'
-import { Label } from '@renderer/components/ui/label'
 import {
   Select,
   SelectContent,
@@ -23,9 +21,11 @@ import {
   chatOptionsValidationSchema
 } from '@renderer/schemas/chat-options-validation.schema'
 import { useUpdateConversationById } from '@renderer/services/conversation'
+import { useFetchModelsV2 } from '@renderer/services/model'
 import { useFetchProviders } from '@renderer/services/provider'
+import useSelectedModel from '@renderer/state-management/selected-model.store'
 import { useForm } from '@tanstack/react-form'
-import { Save, Trash } from 'lucide-react'
+import { Save, Trash, X } from 'lucide-react'
 import { memo, useEffect, useMemo } from 'react'
 
 /**
@@ -43,6 +43,14 @@ const ChatOptionsPanel = ({
 }) => {
   // hook to update conversation settings
   const { mutate: updateConversationById } = useUpdateConversationById()
+  // subscribe to the currently selected chat model
+  const selectedModel = useSelectedModel((state) => state.models['chat'] ?? null)
+  const { data: ttsModelsData } = useFetchModelsV2({ output: 'audio', hidden: false })
+  const reasoningConfig = selectedModel?.capabilities?.reasoning
+  const reasoningOptions = useMemo(() => {
+    if (!reasoningConfig?.supported || reasoningConfig.type === 'fixed') return []
+    return reasoningConfig.effortLevels ?? []
+  }, [reasoningConfig])
   // fetch the providers list
   const { data: providers } = useFetchProviders()
   // filter out the options for search which are enabled by user
@@ -61,6 +69,7 @@ const ChatOptionsPanel = ({
   const form = useForm({
     defaultValues: {
       systemPrompt: conversation?.systemPrompt ?? null,
+      reasoning: conversation?.reasoning,
       tools: {
         search: {
           enabled: conversation?.tools?.search?.enabled ?? false,
@@ -95,6 +104,7 @@ const ChatOptionsPanel = ({
   useEffect(() => {
     form.reset({
       systemPrompt: conversation?.systemPrompt ?? null,
+      reasoning: conversation?.reasoning ?? null,
       metadata: conversation?.metadata ?? true,
       additionalOptions: {
         speech: {
@@ -162,10 +172,87 @@ const ChatOptionsPanel = ({
                 )
               }}
             </form.Field>
-            <Label className="text-muted-foreground text-sm font-semibold" htmlFor="reasoning">
-              Reasoning
-            </Label>
-            <Select />
+            {reasoningConfig?.supported && (
+              <form.Field name="reasoning">
+                {(field) => {
+                  const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+                  return (
+                    <Field data-invalid={isInvalid}>
+                      <FieldLabel
+                        className="text-muted-foreground text-sm font-semibold"
+                        htmlFor={field.name}
+                      >
+                        Reasoning
+                      </FieldLabel>
+                      {reasoningConfig.type === 'fixed' ? (
+                        <p className="text-xs text-muted-foreground">
+                          Reasoning is always enabled for this model.
+                        </p>
+                      ) : reasoningOptions.length > 0 ? (
+                        <div className="flex items-center gap-2">
+                          <Select
+                            value={field.state.value ?? ''}
+                            onValueChange={(value) =>
+                              field.handleChange(
+                                value ? (value as ChatOptionsValidationSchema['reasoning']) : null
+                              )
+                            }
+                          >
+                            <SelectTrigger id={field.name} className="flex-1">
+                              <SelectValue placeholder="Default (unset)" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {reasoningOptions.map((level) => (
+                                <SelectItem key={level} value={level} className="capitalize">
+                                  {level}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {field.state.value && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              title="Clear reasoning"
+                              onClick={() => field.handleChange(null)}
+                            >
+                              <X className="size-4" />
+                            </Button>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-muted-foreground">
+                          Reasoning config not found for this model.
+                        </p>
+                      )}
+                      {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                    </Field>
+                  )
+                }}
+              </form.Field>
+            )}
+            <form.Subscribe selector={(state) => state.values.reasoning}>
+              {(savedReasoning) => {
+                const isReasoningMismatch =
+                  Boolean(savedReasoning) &&
+                  (!reasoningConfig?.supported ||
+                    reasoningConfig.type === 'fixed' ||
+                    !reasoningOptions.includes(savedReasoning!))
+
+                if (!isReasoningMismatch) return null
+
+                return (
+                  <div className="flex flex-col gap-2">
+                    <h2 className="text-muted-foreground text-sm font-semibold">Reasoning</h2>
+                    <p className="text-xs text-destructive">
+                      Saved reasoning ({savedReasoning}) is not supported by this model and
+                      won&apos;t be applied.
+                    </p>
+                  </div>
+                )
+              }}
+            </form.Subscribe>
           </div>
           <Separator />
           {/* Tools */}
@@ -321,7 +408,7 @@ const ChatOptionsPanel = ({
                                 className="border border-input bg-input/30"
                                 disableDefaultSelection
                                 onSelect={(selected) => {
-                                  providerField.handleChange(selected.provider)
+                                  providerField.handleChange(selected.providerId)
                                   modelField.handleChange(selected.id)
                                 }}
                               />
@@ -395,14 +482,13 @@ const ChatOptionsPanel = ({
                               const isModelInvalid =
                                 modelIdField.state.meta.isTouched &&
                                 !modelIdField.state.meta.isValid
-
-                              // derive available voices for the selected provider
-                              const selectedProvider = providerField.state.value as
-                                string | undefined
-                              const voiceOptions: readonly { id: string; label: string }[] =
-                                selectedProvider && selectedProvider in VOICE_OPTIONS
-                                  ? VOICE_OPTIONS[selectedProvider as keyof typeof VOICE_OPTIONS]
-                                  : []
+                              // get voice options from the controlled TTS model
+                              const activeTtsModel = ttsModelsData?.data?.find(
+                                (m) =>
+                                  m.providerId === providerField.state.value &&
+                                  m.id === modelIdField.state.value
+                              )
+                              const voiceOptions = activeTtsModel?.ttsOptions?.voices ?? []
 
                               return (
                                 <Field className="flex flex-col gap-2 my-2 animate-in fade-in slide-in-from-top-1">
@@ -412,12 +498,13 @@ const ChatOptionsPanel = ({
                                   </p>
                                   {/* Model selector */}
                                   <AppModelSelector
-                                    modelType="tts"
+                                    controlled
+                                    selectedModelId={modelIdField.state.value}
+                                    selectedProvider={providerField.state.value}
                                     output="audio"
                                     className="border border-input bg-input/30"
-                                    disableDefaultSelection
                                     onSelect={(selected) => {
-                                      providerField.handleChange(selected.provider)
+                                      providerField.handleChange(selected.providerId)
                                       modelIdField.handleChange(selected.id)
                                       modelNameField.handleChange(selected.name)
                                       // reset voice when provider changes
