@@ -59,17 +59,17 @@ function CatalogTab() {
 
   // fetch providers for dropdown menu
   const { data: providersData } = useFetchProviders()
-  const { mutate: syncCatalog, isPending: isSyncing } = useSyncModelCatalog()
+  const { mutateAsync: syncCatalog, isPending: isSyncing } = useSyncModelCatalog()
   const setLoader = useScreenLoader((state) => state.setLoader)
 
   // handle resync of catalog
   const handleSyncCatalog = () => {
     setLoader(true)
-    syncCatalog(undefined, {
-      onSettled: () => {
+    syncCatalog(undefined)
+      .catch(() => {})
+      .finally(() => {
         setLoader(false)
-      }
-    })
+      })
   }
 
   // get list of applicable providers
