@@ -43,7 +43,7 @@ export const generateImage: AppRouteHandler<GenerateImageRoute> = async (c) => {
     seed: seed,
     aspectRatio: aspectRatio,
     n: 1, // @TODO fix 1 for now
-    // generate the model based options
+    // generate the model based options @TODO check and fill this incrementally
     providerOptions: generateImageProviderBasedOption({ provider: model.providerId, quality })
   })
 

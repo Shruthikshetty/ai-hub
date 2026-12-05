@@ -1,4 +1,3 @@
-import { IMAGE_GEN_SEED_LIMITS } from '@common/constants/image-gen.constants'
 import { ModelGetSchema } from '@common/db-schemas/model.schema'
 import ResizableSidePanel from '@renderer/components/resizable-side-panel'
 import XButton from '@renderer/components/x-button'
@@ -18,6 +17,7 @@ import { getRandomSeed } from '@renderer/lib/generation.utild'
 import { useImagOptions } from '@renderer/state-management/image-options.store'
 import { Shuffle } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { IMAGE_GEN_SEED_LIMITS } from '@common/constants/config.constants'
 
 /**
  * This panel contains additional options that can be used with image generation
