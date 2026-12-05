@@ -37,8 +37,12 @@ type CustomModelFormProps = {
  * @TODO this component is in progress
  */
 function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) {
+  const initialImageDimensionMode: 'sizes' | 'aspectRatios' = model?.imageOptions?.aspectRatios
+    ?.length
+    ? 'aspectRatios'
+    : 'sizes'
   const [imageDimensionMode, setImageDimensionMode] = useState<'sizes' | 'aspectRatios'>(
-    model?.imageOptions?.aspectRatios?.length ? 'aspectRatios' : 'sizes'
+    initialImageDimensionMode
   )
   // add custom model mutation
   const { mutate: addModel } = useAddModel()
@@ -530,7 +534,10 @@ function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) 
           <Button
             type="button"
             variant="destructive"
-            onClick={() => form.reset()}
+            onClick={() => {
+              form.reset()
+              setImageDimensionMode(initialImageDimensionMode)
+            }}
             className="cursor-pointer active:scale-95 sm:min-w-25 md:min-w-35"
           >
             <Trash2 className="text-destructive size-4" /> reset
