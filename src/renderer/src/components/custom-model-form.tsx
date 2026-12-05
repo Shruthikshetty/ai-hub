@@ -3,7 +3,8 @@ import {
   Modality,
   modelCapabilitiesSchema,
   ModelGetSchema,
-  ttsOptionsSchema
+  ttsOptionsSchema,
+  videoOptionsSchema
 } from '@common/db-schemas/model.schema'
 import { Button } from '@renderer/components/ui/button'
 import { handleStringChange } from '@renderer/lib/form.utils'
@@ -11,7 +12,8 @@ import {
   imageOptionsFormSchema,
   modelFormValidationSchema,
   ModelFormValidationSchemaType,
-  ttsOptionsFormSchema
+  ttsOptionsFormSchema,
+  videoOptionsFormSchema
 } from '@renderer/schemas/model-validation.schema'
 import { useForm } from '@tanstack/react-form'
 import { ArrowLeft, Check, Trash2 } from 'lucide-react'
@@ -64,7 +66,8 @@ function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) 
       originProvider: model?.originProvider ?? 'custom',
       capabilities: modelCapabilitiesSchema.parse(model?.capabilities ?? {}),
       imageOptions: model?.imageOptions ? imageOptionsFormSchema.parse(model.imageOptions) : null,
-      ttsOptions: model?.ttsOptions ? ttsOptionsFormSchema.parse(model.ttsOptions) : null
+      ttsOptions: model?.ttsOptions ? ttsOptionsFormSchema.parse(model.ttsOptions) : null,
+      videoOptions: model?.videoOptions ? videoOptionsFormSchema.parse(model.videoOptions) : null
     } as ModelFormValidationSchemaType,
     validators: { onSubmit: modelFormValidationSchema },
     onSubmit: async ({ value }) => {
@@ -81,6 +84,15 @@ function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) 
       const parsedTtsOptions =
         hasAudioOutput && value.ttsOptions ? ttsOptionsSchema.parse(value.ttsOptions) : null
 
+      const hasVideoOutput = value.outputs.includes('video')
+      const parsedVideoOptions =
+        hasVideoOutput && value.videoOptions
+          ? videoOptionsSchema.parse({
+              ...value.videoOptions,
+              durations: value.videoOptions.durations ?? []
+            })
+          : null
+
       if (type === 'ADD') {
         addModel(
           {
@@ -95,7 +107,7 @@ function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) 
             capabilities: modelCapabilitiesSchema.parse(value.capabilities),
             imageOptions: parsedImageOptions,
             ttsOptions: parsedTtsOptions,
-            videoOptions: null
+            videoOptions: parsedVideoOptions
           },
           {
             onSuccess: () => {
@@ -116,7 +128,8 @@ function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) 
               originProvider: value.originProvider,
               capabilities: modelCapabilitiesSchema.parse(value.capabilities),
               imageOptions: parsedImageOptions,
-              ttsOptions: parsedTtsOptions
+              ttsOptions: parsedTtsOptions,
+              videoOptions: parsedVideoOptions
             }
           },
           {
@@ -601,6 +614,58 @@ function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) 
                             Select the audio output formats supported by this model.
                           </FieldDescription>
                         </Field>
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </div>
+                    )
+                  }}
+                </form.Field>
+              ) : null
+            }
+          </form.Subscribe>
+          {/* video options shown if the model output is video */}
+          <form.Subscribe selector={(state) => state.values.outputs.includes('video')}>
+            {(hasVideoOutput) =>
+              hasVideoOutput ? (
+                <form.Field name="videoOptions">
+                  {(field) => {
+                    const current = field.state.value ?? videoOptionsFormSchema.parse({})
+                    const isInvalid = field.state.meta.errors.length > 0
+
+                    return (
+                      <div className="flex flex-col gap-5">
+                        <h3 className="text-sm font-medium">Video Output Options</h3>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                          <Field data-invalid={isInvalid}>
+                            <FieldLabel>Aspect Ratios (W:H)</FieldLabel>
+                            <MultiInput
+                              value={current.aspectRatios ?? []}
+                              placeholder="e.g. 16:9"
+                              onChange={(aspectRatios) =>
+                                field.handleChange({
+                                  ...current,
+                                  aspectRatios
+                                })
+                              }
+                            />
+                            <FieldDescription>Format: width : height (16:9)</FieldDescription>
+                          </Field>
+                          <Field data-invalid={isInvalid}>
+                            <FieldLabel>Resolutions</FieldLabel>
+                            <MultiInput
+                              value={current.resolutions ?? []}
+                              placeholder="e.g. 720p, 1080p"
+                              onChange={(resolutions) =>
+                                field.handleChange({
+                                  ...current,
+                                  resolutions
+                                })
+                              }
+                            />
+                            <FieldDescription>
+                              Supported output resolutions (e.g. 720p, 1080p).
+                            </FieldDescription>
+                          </Field>
+                        </div>
                         {isInvalid && <FieldError errors={field.state.meta.errors} />}
                       </div>
                     )

@@ -3,7 +3,8 @@ import {
   modalitySchema,
   modelCapabilitiesSchema,
   ttsOptionsSchema,
-  ttsVoiceSchema
+  ttsVoiceSchema,
+  videoOptionsSchema
 } from '@common/db-schemas/model.schema'
 import { z } from 'zod'
 
@@ -29,6 +30,13 @@ export const ttsOptionsFormSchema = ttsOptionsSchema.extend({
     .default(null)
 })
 
+// video options
+export const videoOptionsFormSchema = videoOptionsSchema.extend({
+  durations: z.array(z.number()).default([]),
+  aspectRatios: z.array(z.string()).default([]),
+  resolutions: z.array(z.string()).default([])
+})
+
 /**
  * Validation schema for the custom model form.
  * Used for both adding and updating a model.
@@ -44,7 +52,8 @@ export const modelFormValidationSchema = z
     outputs: z.array(modalitySchema).min(1, 'Select at least one output modality'),
     capabilities: modelCapabilitiesSchema,
     imageOptions: imageOptionsFormSchema.nullish(),
-    ttsOptions: ttsOptionsFormSchema.nullish()
+    ttsOptions: ttsOptionsFormSchema.nullish(),
+    videoOptions: videoOptionsFormSchema.nullish()
   })
   .superRefine((data, ctx) => {
     if (data.outputs.includes('image')) {
@@ -85,6 +94,18 @@ export const modelFormValidationSchema = z
           code: 'custom',
           path: ['ttsOptions'],
           message: 'Select at least one output format'
+        })
+      }
+    }
+
+    if (data.outputs.includes('video')) {
+      const aspectRatios = data.videoOptions?.aspectRatios ?? []
+
+      if (aspectRatios.some((ar) => !ASPECT_RATIO_REGEX.test(ar))) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['videoOptions'],
+          message: 'Invalid aspect ratio format (expected W:H, e.g. 16:9)'
         })
       }
     }
