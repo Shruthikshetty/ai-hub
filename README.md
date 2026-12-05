@@ -17,6 +17,7 @@ AI Hub is your personal AI aggregator built on the **Bring Your Own Key (BYOK)**
 - **Voice Generation (TTS)**: Dedicated text-to-speech synthesis view powered by ElevenLabs.
 - **Telegram Bot Connector**: Interact with your models externally with Telegram integration, command handling, and configurable message limits.
 - **Reasoning Support**: Native support for reasoning/thinking models (e.g., GPT-5, Grok).
+- **Model Catalog & Custom Models**: Built-in model catalog with automatic & manual sync, favorites/hiding, and custom model support for local providers (Ollama, LM Studio) or missing models.
 - **Secure Key Management**: API keys are encrypted at rest using AES encryption.
 - **Modern UI/UX**: Stunning interface with Light, Dark, and System theme support.
 
@@ -31,7 +32,7 @@ Get the latest version of AI Hub for your operating system:
 | **Linux**   | [Download .AppImage / .deb](https://github.com/shruthikshetty/ai-hub/releases/latest) |
 
 > [!TIP]
-> After downloading, just run the installer and you're ready to go! No complex setup required.
+> After downloading, just run the installer and you're ready to go! No complex setup required. See the [Getting Started Guide](./docs/getting-started.md) for configuring providers, syncing the model catalog, and adding local models (Ollama, LM Studio).
 
 ## 🔌 Supported Providers
 
@@ -39,6 +40,12 @@ AI Hub supports a wide range of cloud and local providers:
 
 - **Cloud Providers**: OpenAI, Google AI Studio, OpenRouter, Groq, xAI, Together AI, Fireworks AI, Vercel AI Gateway, Hugging Face, Mistral, Cerebras, Cohere, Alibaba Cloud, Nvidia NIM, ElevenLabs, Ninja Chat, OpenCode, Poe.
 - **Local & Custom Providers**: Ollama, LM Studio, Custom OpenAI-compatible endpoints.
+
+## 📚 Documentation & Additional Reads
+
+- [Getting Started Guide](./docs/getting-started.md) — Quick start, provider setup, syncing the model catalog, and adding local/custom models (Ollama, LM Studio).
+- [Provider Matrix](./docs/provider-matrix.md) — Feature and capability support across providers (Chat, Image, Video, TTS, Web Search, etc.).
+- [Security & Privacy Guide](./docs/security.md) — How API keys, chats, and local data are encrypted and handled.
 
 ## 🛠️ Tech Stack
 
