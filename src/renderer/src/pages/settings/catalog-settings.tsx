@@ -11,7 +11,7 @@ import {
   SelectValue
 } from '@renderer/components/ui/select'
 import { cn } from '@renderer/lib/utils'
-import { useFetchModelsV2 as useFetchModels, useSyncModelCatalog } from '@renderer/services/model'
+import { useFetchModels, useSyncModelCatalog } from '@renderer/services/model'
 import { useFetchProviders } from '@renderer/services/provider'
 import { useScreenLoader } from '@renderer/state-management/screen-loader.store'
 import { Eye, EyeOff, Plus, RefreshCcw, Search, Star } from 'lucide-react'

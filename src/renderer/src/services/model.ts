@@ -6,7 +6,7 @@ import { Modality, ModelInsertSchema, ModelPatchSchema } from '@common/db-schema
 import {
   ModelAddResponseType,
   ModelDeleteResponseType,
-  ModelResponseSchemaV2,
+  ModelResponseSchema,
   ModelUpdateResponseType,
   SyncCatalogResponseType
 } from '@common/schemas/model.schema'
@@ -19,7 +19,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 /**
  * fetch list of models from the database
  */
-export function useFetchModelsV2({
+export function useFetchModels({
   output,
   providerId,
   hidden,
@@ -36,9 +36,9 @@ export function useFetchModelsV2({
   sortFav?: boolean
   fetchEnabled?: boolean
 } = {}) {
-  return useQuery<ModelResponseSchemaV2, ApiError>({
-    queryKey: [QUERY_KEYS.modelsFetchV2, output, providerId, hidden, isFavorite, search, sortFav],
-    queryFn: async (): Promise<ModelResponseSchemaV2> => {
+  return useQuery<ModelResponseSchema, ApiError>({
+    queryKey: [QUERY_KEYS.modelsFetch, output, providerId, hidden, isFavorite, search, sortFav],
+    queryFn: async (): Promise<ModelResponseSchema> => {
       // generate search params
       const params = new URLSearchParams()
       if (output) {
@@ -94,7 +94,7 @@ export function useAddModel() {
     onSuccess: () => {
       successToast('Model added successfully')
       queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.modelsFetchV2]
+        queryKey: [QUERY_KEYS.modelsFetch]
       })
     },
     onError: (error) => {
@@ -124,7 +124,7 @@ export function useDeleteModel() {
     onSuccess: () => {
       successToast('Model deleted successfully')
       queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.modelsFetchV2]
+        queryKey: [QUERY_KEYS.modelsFetch]
       })
     },
     onError: (error) => {
@@ -158,7 +158,7 @@ export function useUpdateModel() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.modelsFetchV2]
+        queryKey: [QUERY_KEYS.modelsFetch]
       })
     },
     onError: (error) => {
@@ -184,7 +184,7 @@ export function useSyncModelCatalog() {
     onSuccess: (data) => {
       successToast(`Synced ${data.data.totalSynced} models`)
       queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.modelsFetchV2]
+        queryKey: [QUERY_KEYS.modelsFetch]
       })
     },
     onError: (error) => {

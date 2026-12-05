@@ -12,7 +12,7 @@ import {
 } from './ai-elements/model-selector'
 import { PromptInputButton } from './ai-elements/prompt-input'
 import ModelItem from './model-item'
-import { useFetchModelsV2 } from '@renderer/services/model'
+import { useFetchModels } from '@renderer/services/model'
 import { useFetchProviders } from '@renderer/services/provider'
 import useSelectedModel from '@renderer/state-management/selected-model.store'
 import { errorToast } from '@renderer/lib/toast-wrapper'
@@ -47,7 +47,7 @@ function AppModelSelector({
     error,
     isSuccess,
     isLoading: modelsLoading
-  } = useFetchModelsV2({ output, hidden: false })
+  } = useFetchModels({ output, hidden: false })
   // fetch all the provider list
   const { data: providersData, isLoading: providersLoading } = useFetchProviders()
   // get the loading state of both

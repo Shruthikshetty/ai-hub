@@ -38,7 +38,7 @@ import useSelectedConversation from '@renderer/state-management/selected-convers
 import { useFetchConversationsMessages } from '@renderer/services/conversation'
 import { useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@renderer/constants/service-keys.constants'
-import { useFetchModelsV2 } from '@renderer/services/model'
+import { useFetchModels } from '@renderer/services/model'
 import ChatOptionsPanel from './options-panal'
 import CopyMessageAction from '@renderer/components/copy-message-action'
 import VoiceMessageAction from '@renderer/components/voice-message.action'
@@ -57,7 +57,7 @@ const ChatPage = () => {
   // this is the options panel state to show the model options
   const [optionsPanelOpen, setOptionsPanelOpen] = useState(false)
   // fetch all my models list
-  const { data: modelData } = useFetchModelsV2({ output: 'text', hidden: false })
+  const { data: modelData } = useFetchModels({ output: 'text', hidden: false })
   // get the selected conversation
   const selectedConversation = useSelectedConversation((state) => state.conversation)
   // get the query client

@@ -9,7 +9,7 @@ import {
   videoOptionsSchema
 } from '../db-schemas/model.schema'
 
-export const modelResponseSchemaV2 = z.object({
+export const modelResponseSchema = z.object({
   success: z.boolean(),
   data: z.array(modelsGetSchema)
 })
@@ -80,7 +80,7 @@ export type ModelProviderType = (typeof AVAILABLE_PROVIDER_LIST)[number]
 export type Catalog = z.infer<typeof catalogSchema>
 export type ModelDeleteResponseType = z.infer<typeof modelDeleteResponse>
 export type ModelUpdateResponseType = z.infer<typeof modelUpdateResponse>
-export type ModelResponseSchemaV2 = z.infer<typeof modelResponseSchemaV2>
+export type ModelResponseSchema = z.infer<typeof modelResponseSchema>
 export type ModelAddResponseType = z.infer<typeof modelAddResponse>
 export type RemoteModel = z.infer<typeof remoteModelSchema>
 export type SyncCatalogResponseType = z.infer<typeof syncCatalogResponse>

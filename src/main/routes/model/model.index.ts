@@ -8,7 +8,7 @@ import * as routes from './model.route'
 
 // create router for model routes
 export const modelRouter = createRouter()
-  .openapi(routes.getModelsV2, handlers.getModelsV2)
+  .openapi(routes.getModels, handlers.getModels)
   .openapi(routes.addModel, handlers.addModel)
   .openapi(routes.deleteModel, handlers.deleteModel)
   .openapi(routes.updateModel, handlers.updateModel)

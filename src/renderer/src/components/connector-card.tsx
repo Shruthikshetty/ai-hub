@@ -36,7 +36,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './
 import { handleNumberChangeWithNull } from '@renderer/lib/form.utils'
 import { useFetchProviders } from '@renderer/services/provider'
 import { PROVIDERS_WITH_SEARCH_TOOL } from '@common/constants/global.constants'
-import { useFetchModelsV2 } from '@renderer/services/model'
+import { useFetchModels } from '@renderer/services/model'
 import AppModelSelector from '@renderer/components/model-selector'
 
 /**
@@ -77,7 +77,7 @@ const ConnectorCard = ({
 
   // fetch the providers list for search tool
   const { data: providers } = useFetchProviders()
-  const { data: ttsModelsData } = useFetchModelsV2({ output: 'audio', hidden: false })
+  const { data: ttsModelsData } = useFetchModels({ output: 'audio', hidden: false })
   // filter out the options for search which are enabled by user
   const searchProvidersOptions = useMemo(() => {
     if (!providers?.data) return []

@@ -22,7 +22,7 @@ import {
   chatOptionsValidationSchema
 } from '@renderer/schemas/chat-options-validation.schema'
 import { useUpdateConversationById } from '@renderer/services/conversation'
-import { useFetchModelsV2 } from '@renderer/services/model'
+import { useFetchModels } from '@renderer/services/model'
 import { useFetchProviders } from '@renderer/services/provider'
 import useSelectedModel from '@renderer/state-management/selected-model.store'
 import { useForm } from '@tanstack/react-form'
@@ -46,7 +46,7 @@ const ChatOptionsPanel = ({
   const { mutate: updateConversationById } = useUpdateConversationById()
   // subscribe to the currently selected chat model
   const selectedModel = useSelectedModel((state) => state.models['chat'] ?? null)
-  const { data: ttsModelsData } = useFetchModelsV2({ output: 'audio', hidden: false })
+  const { data: ttsModelsData } = useFetchModels({ output: 'audio', hidden: false })
   const reasoningConfig = selectedModel?.capabilities?.reasoning
   const reasoningOptions = useMemo(() => {
     if (!reasoningConfig?.supported || reasoningConfig.type === 'fixed') return []

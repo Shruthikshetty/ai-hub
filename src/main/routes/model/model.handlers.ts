@@ -7,7 +7,7 @@ import {
   AddModelRoute,
   DeleteModelRoute,
   GetModelByIdRoute,
-  GetModelsV2Route,
+  GetModelsRoute,
   SyncCatalogRoute,
   UpdateModelRoute
 } from './model.route'
@@ -24,7 +24,7 @@ import {
 import { catalogSchema } from '../../../common/schemas/model.schema'
 
 // handler to get all the list of models available from local database (V2)
-export const getModelsV2: AppRouteHandler<GetModelsV2Route> = async (c) => {
+export const getModels: AppRouteHandler<GetModelsRoute> = async (c) => {
   const { output, providerId, hidden, isFavorite, search, sortFav } = c.req.valid('query')
 
   // get all the providers that are enabled and not hidden

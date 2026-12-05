@@ -3,7 +3,7 @@
  */
 export const QUERY_KEYS = {
   userFetch: 'user-fetch',
-  modelsFetchV2: 'models-fetch-v2',
+  modelsFetch: 'models-fetch',
   providersFetch: 'providers-fetch',
   conversationsFetch: 'conversations-fetch',
   conversationMessagesFetch: 'conversation-messages-fetch',

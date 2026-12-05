@@ -12,7 +12,7 @@ import {
   modelAddResponse,
   modelDeleteResponse,
   modelUpdateResponse,
-  modelResponseSchemaV2,
+  modelResponseSchema,
   syncCatalogResponse,
   getModelByProviderAndIdResponse
 } from '../../../common/schemas/model.schema'
@@ -23,7 +23,7 @@ import {
 } from '../../../common/db-schemas/model.schema'
 
 // route to get all models available from local database (v2)
-export const getModelsV2 = createRoute({
+export const getModels = createRoute({
   method: 'get',
   path: '/v2/model',
   tags: ['Model'],
@@ -78,7 +78,7 @@ export const getModelsV2 = createRoute({
     [HTTP_STATUS_CODES.OK]: {
       content: {
         'application/json': {
-          schema: modelResponseSchemaV2
+          schema: modelResponseSchema
         }
       },
       description: 'Success response of get all models'
@@ -272,7 +272,7 @@ export const syncCatalog = createRoute({
 })
 
 // export all the types
-export type GetModelsV2Route = typeof getModelsV2
+export type GetModelsRoute = typeof getModels
 export type AddModelRoute = typeof addModel
 export type DeleteModelRoute = typeof deleteModel
 export type UpdateModelRoute = typeof updateModel
