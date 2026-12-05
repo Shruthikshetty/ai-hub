@@ -192,56 +192,55 @@ The packaged application will be available in the `dist/` directory.
 ### Dashboard
 
 The central hub for all AI-powered modules.
-![Dashboard](./resources/app-dashboard.png)
-
+![Dashboard](./screenshots/app-dashboard.png)
 
 ### Chat & Tools
 
 Intuitive conversational experience with multi-model support, reasoning, and integrated tool capabilities.
-![Chat Main](./resources/chat-main.png)
+![Chat Main](./screenshots/chat-main.png)
 
 Equip models with built-in Web Search, Image Generation, Profile Access, and custom MCP servers.
-![Tools and MCP](./resources/tools-and-mcp.png)
+![Tools and MCP](./screenshots/tools-and-mcp.png)
 
 ### Image Generation & Details
 
 Create stunning visuals with built-in image generation capabilities using available image models.
-![Image Generation](./resources/image-gen.png)
+![Image Generation](./screenshots/image-gen.png)
 
 View detailed metadata and actions for each generated image.
-![Image Details](./resources/image-details.png)
+![Image Details](./screenshots/image-details.png)
 
 ### Video Generation
 
 Generate dynamic videos directly from prompts using supported models. Browse your creations in a gallery featuring an organic hover-to-play tile interface.
-![Video Generation](./resources/video-gen.png)
+![Video Generation](./screenshots/video-gen.png)
 
 ### Voice Generation (TTS)
 
 Synthesize natural-sounding speech with configurable voices, formats, and speeds.
-![Voice Generation TTS](./resources/tts-options.png)
+![Voice Generation TTS](./screenshots/tts-options.png)
 
 ### AI Providers
 
 Securely manage and switch between various AI service providers.
-![AI Providers](./resources/ai-providers.png)
+![AI Providers](./screenshots/ai-providers.png)
 
 ### Model Catalog
 
 Browse, search, favorite, hide, sync, and add custom or local models (Ollama, LM Studio).
-![Model Catalog](./resources/model-catalog.png)
+![Model Catalog](./screenshots/model-catalog.png)
 
 ### Connectors
 
 Configure external integrations such as the Telegram bot connector.
-![Connectors](./resources/connectors-tab.png)
+![Connectors](./screenshots/connectors-tab.png)
 
 ### Personal Profile
 
 Manage your identity and app-wide preferences.
-![User Profile](./resources/user-profile.png)
+![User Profile](./screenshots/user-profile.png)
 
 ### Themes
 
 Switch between light and dark themes.
-![Themes](./resources/themes.png)
+![Themes](./screenshots/themes.png)
