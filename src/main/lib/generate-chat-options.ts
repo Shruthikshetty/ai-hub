@@ -36,7 +36,6 @@ const resolveReasoningEffort = <T extends string>(
 
 /**
  * Generates provider-specific chat options for streamText
- * @TODO needs a bit of reword if teh catalog can give in the type required we can eliminate the custom mapping of effort keys
  */
 export const generateChatOptions = (
   providerId: string,

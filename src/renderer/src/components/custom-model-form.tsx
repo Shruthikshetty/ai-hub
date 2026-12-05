@@ -39,7 +39,6 @@ type CustomModelFormProps = {
 
 /**
  * Component to add a custom model
- * @TODO this component is in progress
  */
 function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) {
   const initialImageDimensionMode: 'sizes' | 'aspectRatios' = model?.imageOptions?.aspectRatios
