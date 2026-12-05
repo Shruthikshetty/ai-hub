@@ -34,7 +34,7 @@ export const generateSpeechFromText: AppRouteHandler<GenerateSpeechFromTextRoute
     )
   }
 
-  // generate speech @TODO will be modified and made selectable model and voice
+  // generate speech
   const { audio } = await generateSpeech({
     model: modelProvider.speech(model.id),
     text,

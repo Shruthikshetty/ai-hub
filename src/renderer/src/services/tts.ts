@@ -15,7 +15,6 @@ import { MEDIA_TYPE } from '@common/constants/global.constants'
 
 /**
  * hook to generate speech from text
- * @TODO to be modified and made selectable model and voice
  */
 export const useGenerateSpeech = () => {
   return useMutation<
