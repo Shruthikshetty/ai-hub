@@ -1,8 +1,9 @@
 import db from '../db'
-import { connectors } from '../db/schema'
+import { connectors, models } from '../db/schema'
 import { eq } from 'drizzle-orm'
 import { CONNECTOR_SERVICES } from '../constants/config.constants'
 import { mcpService } from '../services/mcp/mcp.service'
+import { fetchAndSyncModelCatalog } from './model-catalog-sync'
 
 /**
  * Auto-starts any connector that has `autoStart: true` in the database.
@@ -51,6 +52,31 @@ export async function autoStartConnectors(): Promise<void> {
 }
 
 /**
+ * Syncs the remote model catalog on startup if no GitHub catalog models exist locally yet.
+ */
+export async function syncInitialModelCatalog(): Promise<void> {
+  try {
+    const existing = await db
+      .select({ id: models.id })
+      .from(models)
+      .where(eq(models.source, 'github'))
+      .limit(1)
+
+    if (existing.length > 0) {
+      return
+    }
+
+    // fetch all the remote models
+    const result = await fetchAndSyncModelCatalog()
+    if (!result) {
+      console.warn('[Startup] Remote model catalog failed validation; skipping initial sync')
+    }
+  } catch (error) {
+    console.error('[Startup] Failed to sync initial model catalog:', error)
+  }
+}
+
+/**
  * Main application startup orchestrator.
  * Designed to be executed in the background ("fire-and-forget") so it does not block
  * app window launch or Hono server readiness.
@@ -63,7 +89,9 @@ export async function startupBoot(): Promise<void> {
     // start all the connectors that have auto start enabled
     autoStartConnectors(),
     // start all enabled MCP servers
-    mcpService.startAll()
+    mcpService.startAll(),
+    // populate model catalog if empty on first launch
+    syncInitialModelCatalog()
   ])
 
   // Future startup tasks can easily be appended below:
