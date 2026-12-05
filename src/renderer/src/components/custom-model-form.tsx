@@ -9,7 +9,8 @@ import { handleStringChange } from '@renderer/lib/form.utils'
 import {
   imageOptionsFormSchema,
   modelFormValidationSchema,
-  ModelFormValidationSchemaType
+  ModelFormValidationSchemaType,
+  ttsOptionsFormSchema
 } from '@renderer/schemas/model-validation.schema'
 import { useForm } from '@tanstack/react-form'
 import { ArrowLeft, Check, Trash2 } from 'lucide-react'
@@ -20,7 +21,7 @@ import { useMemo, useState } from 'react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 import { Textarea } from './ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
-import { MODALITIES } from '@common/constants/models.constants'
+import { MODALITIES, TTS_OUTPUT_FORMATS } from '@common/constants/models.constants'
 import { MODEL_CAPABILITY_OPTIONS, ORIGIN_PROVIDERS } from '@renderer/constants/screen.constants'
 import { useAddModel, useUpdateModel } from '@renderer/services/model'
 import { MultiInput } from './multi-input'
@@ -60,7 +61,8 @@ function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) 
       providerId: model?.providerId ?? '',
       originProvider: model?.originProvider ?? 'custom',
       capabilities: modelCapabilitiesSchema.parse(model?.capabilities ?? {}),
-      imageOptions: model?.imageOptions ? imageOptionsFormSchema.parse(model.imageOptions) : null
+      imageOptions: model?.imageOptions ? imageOptionsFormSchema.parse(model.imageOptions) : null,
+      ttsOptions: model?.ttsOptions ? ttsOptionsFormSchema.parse(model.ttsOptions) : null
     } as ModelFormValidationSchemaType,
     validators: { onSubmit: modelFormValidationSchema },
     onSubmit: async ({ value }) => {
@@ -523,6 +525,63 @@ function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) 
 
                         {isInvalid && <FieldError errors={field.state.meta.errors} />}
                       </>
+                    )
+                  }}
+                </form.Field>
+              ) : null
+            }
+          </form.Subscribe>
+          {/* tts options shown if the model output is audio */}
+          <form.Subscribe selector={(state) => state.values.outputs.includes('audio')}>
+            {(hasAudioOutput) =>
+              hasAudioOutput ? (
+                <form.Field name="ttsOptions">
+                  {(field) => {
+                    const current = field.state.value ?? {
+                      voices: [],
+                      formats: [],
+                      speeds: null
+                    }
+                    const isInvalid = field.state.meta.errors.length > 0
+
+                    return (
+                      <div className="flex flex-col gap-5">
+                        <h3 className="text-sm font-medium">Speech Output Options</h3>
+                        <Field data-invalid={isInvalid}>
+                          <FieldLabel>Output Formats</FieldLabel>
+                          <ToggleGroup
+                            type="multiple"
+                            variant={'outline'}
+                            spacing={2}
+                            value={current.formats ?? []}
+                            className="flex-wrap"
+                            onValueChange={(formats) =>
+                              field.handleChange({
+                                ...current,
+                                formats
+                              })
+                            }
+                          >
+                            {TTS_OUTPUT_FORMATS.map((format) => {
+                              const isSelected = (current.formats ?? []).includes(format)
+                              return (
+                                <ToggleGroupItem
+                                  key={format}
+                                  value={format}
+                                  className="uppercase cursor-pointer active:scale-95 data-[state=on]:border-primary data-[state=on]:hover:bg-primary/30 items-center transition-colors"
+                                >
+                                  {isSelected && <Check className="size-3.5 text-success" />}
+                                  {format}
+                                </ToggleGroupItem>
+                              )
+                            })}
+                          </ToggleGroup>
+                          <FieldDescription>
+                            Select the audio output formats supported by this model.
+                          </FieldDescription>
+                        </Field>
+                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                      </div>
                     )
                   }}
                 </form.Field>
