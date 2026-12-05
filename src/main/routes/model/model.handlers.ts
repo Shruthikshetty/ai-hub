@@ -14,14 +14,8 @@ import {
 import db from '../../db'
 import { and, eq } from 'drizzle-orm'
 import { models } from '../../db/schema'
-import { syncModelCatalog } from '../../lib/model-catalog-sync'
-import axios from 'axios'
+import { fetchAndSyncModelCatalog } from '../../lib/model-catalog-sync'
 import { matchesSearchTokens } from '../../../common/utils/search.util'
-import {
-  REMOTE_MODEL_CATALOG_TIMEOUT,
-  REMOTE_MODEL_CATALOG_URL
-} from '../../constants/config.constants'
-import { catalogSchema } from '../../../common/schemas/model.schema'
 
 // handler to get all the list of models available from local database (V2)
 export const getModels: AppRouteHandler<GetModelsRoute> = async (c) => {
@@ -210,14 +204,10 @@ export const updateModel: AppRouteHandler<UpdateModelRoute> = async (c) => {
 
 // handler to sync with the catalog
 export const syncCatalog: AppRouteHandler<SyncCatalogRoute> = async (c) => {
-  // fetch from remote catalog
-  const response = await axios.get(REMOTE_MODEL_CATALOG_URL, {
-    timeout: REMOTE_MODEL_CATALOG_TIMEOUT
-  })
-  const parsedCatalog = catalogSchema.safeParse(response.data)
+  const data = await fetchAndSyncModelCatalog()
 
   // if remote catalog is invalid
-  if (!parsedCatalog || !parsedCatalog?.success || !parsedCatalog?.data) {
+  if (!data) {
     return c.json(
       {
         success: false,
@@ -226,9 +216,6 @@ export const syncCatalog: AppRouteHandler<SyncCatalogRoute> = async (c) => {
       HTTP_STATUS_CODES.INTERNAL_SERVER_ERROR
     )
   }
-
-  // sync the model catalog
-  const data = await syncModelCatalog(parsedCatalog?.data)
 
   // return success response
   return c.json(

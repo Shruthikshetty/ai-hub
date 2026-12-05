@@ -1,8 +1,13 @@
+import axios from 'axios'
 import { and, eq, or } from 'drizzle-orm'
-import { Catalog } from '../../common/schemas/model.schema'
+import { Catalog, catalogSchema } from '../../common/schemas/model.schema'
 import db from '../db'
 import { models } from '../db/schema'
-import { MODEL_INSERT_CHUNK_SIZE } from '../constants/config.constants'
+import {
+  MODEL_INSERT_CHUNK_SIZE,
+  REMOTE_MODEL_CATALOG_TIMEOUT,
+  REMOTE_MODEL_CATALOG_URL
+} from '../constants/config.constants'
 
 export async function syncModelCatalog(remoteCatalog: Catalog) {
   // in case remote catalog is empty
@@ -64,4 +69,24 @@ export async function syncModelCatalog(remoteCatalog: Catalog) {
       preservedPreferences: preferenceRows.length
     }
   })
+}
+
+/**
+ * Fetches the remote model catalog and syncs it into the local database.
+ * Returns null if the remote payload fails schema validation.
+ */
+export async function fetchAndSyncModelCatalog() {
+  // direct fetch remote catalog
+  const response = await axios.get(REMOTE_MODEL_CATALOG_URL, {
+    timeout: REMOTE_MODEL_CATALOG_TIMEOUT
+  })
+  // parse teh catalog
+  const parsedCatalog = catalogSchema.safeParse(response.data)
+
+  if (!parsedCatalog.success) {
+    return null
+  }
+
+  //sync the catalog
+  return syncModelCatalog(parsedCatalog.data)
 }
