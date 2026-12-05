@@ -3,6 +3,7 @@ import { FetchConversationWithMessagesResponseType } from '@common/schemas/conve
 import AppModelSelector from '@renderer/components/model-selector'
 import ResizableSidePanel from '@renderer/components/resizable-side-panel'
 import TokensUsedCard from '@renderer/components/tokens-used-card'
+import XButton from '@renderer/components/x-button'
 import { Button } from '@renderer/components/ui/button'
 import { FieldError, FieldGroup, FieldLabel, Field } from '@renderer/components/ui/field'
 import {
@@ -21,11 +22,11 @@ import {
   chatOptionsValidationSchema
 } from '@renderer/schemas/chat-options-validation.schema'
 import { useUpdateConversationById } from '@renderer/services/conversation'
-import { useFetchModelsV2 } from '@renderer/services/model'
+import { useFetchModels } from '@renderer/services/model'
 import { useFetchProviders } from '@renderer/services/provider'
 import useSelectedModel from '@renderer/state-management/selected-model.store'
 import { useForm } from '@tanstack/react-form'
-import { Save, Trash, X } from 'lucide-react'
+import { Save, Trash } from 'lucide-react'
 import { memo, useEffect, useMemo } from 'react'
 
 /**
@@ -45,7 +46,7 @@ const ChatOptionsPanel = ({
   const { mutate: updateConversationById } = useUpdateConversationById()
   // subscribe to the currently selected chat model
   const selectedModel = useSelectedModel((state) => state.models['chat'] ?? null)
-  const { data: ttsModelsData } = useFetchModelsV2({ output: 'audio', hidden: false })
+  const { data: ttsModelsData } = useFetchModels({ output: 'audio', hidden: false })
   const reasoningConfig = selectedModel?.capabilities?.reasoning
   const reasoningOptions = useMemo(() => {
     if (!reasoningConfig?.supported || reasoningConfig.type === 'fixed') return []
@@ -210,15 +211,10 @@ const ChatOptionsPanel = ({
                             </SelectContent>
                           </Select>
                           {field.state.value && (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
+                            <XButton
                               title="Clear reasoning"
                               onClick={() => field.handleChange(null)}
-                            >
-                              <X className="size-4" />
-                            </Button>
+                            />
                           )}
                         </div>
                       ) : (

@@ -6,9 +6,7 @@ import { Modality, ModelInsertSchema, ModelPatchSchema } from '@common/db-schema
 import {
   ModelAddResponseType,
   ModelDeleteResponseType,
-  ModelIOType,
-  ModelResponseSchemaType,
-  ModelResponseSchemaV2,
+  ModelResponseSchema,
   ModelUpdateResponseType,
   SyncCatalogResponseType
 } from '@common/schemas/model.schema'
@@ -19,38 +17,9 @@ import { errorToast, successToast } from '@renderer/lib/toast-wrapper'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 /**
- * Fetches the list of models from the backend
- * @deprecated use v2 instead
- */
-export function useFetchModels({
-  output,
-  fetchEnabled = true
-}: { output?: ModelIOType; fetchEnabled?: boolean } = {}) {
-  return useQuery<ModelResponseSchemaType, ApiError>({
-    enabled: fetchEnabled,
-    queryKey: [QUERY_KEYS.modelsFetch, output],
-    queryFn: async (): Promise<ModelResponseSchemaType> => {
-      // generate search params
-      const params = new URLSearchParams()
-      if (output) {
-        params.append('output', output)
-      }
-      // query params
-      const queryString = params.toString() ? `?${params.toString()}` : ''
-      const response = await window.api.request(`/api/model${queryString}`, 'GET')
-      if (!response.success) {
-        throw response
-      }
-      return response
-    },
-    staleTime: FETCH_MODELS_STALE_TIME
-  })
-}
-
-/**
  * fetch list of models from the database
  */
-export function useFetchModelsV2({
+export function useFetchModels({
   output,
   providerId,
   hidden,
@@ -67,9 +36,9 @@ export function useFetchModelsV2({
   sortFav?: boolean
   fetchEnabled?: boolean
 } = {}) {
-  return useQuery<ModelResponseSchemaV2, ApiError>({
-    queryKey: [QUERY_KEYS.modelsFetchV2, output, providerId, hidden, isFavorite, search, sortFav],
-    queryFn: async (): Promise<ModelResponseSchemaV2> => {
+  return useQuery<ModelResponseSchema, ApiError>({
+    queryKey: [QUERY_KEYS.modelsFetch, output, providerId, hidden, isFavorite, search, sortFav],
+    queryFn: async (): Promise<ModelResponseSchema> => {
       // generate search params
       const params = new URLSearchParams()
       if (output) {
@@ -125,7 +94,7 @@ export function useAddModel() {
     onSuccess: () => {
       successToast('Model added successfully')
       queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.modelsFetchV2]
+        queryKey: [QUERY_KEYS.modelsFetch]
       })
     },
     onError: (error) => {
@@ -155,7 +124,7 @@ export function useDeleteModel() {
     onSuccess: () => {
       successToast('Model deleted successfully')
       queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.modelsFetchV2]
+        queryKey: [QUERY_KEYS.modelsFetch]
       })
     },
     onError: (error) => {
@@ -189,7 +158,7 @@ export function useUpdateModel() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.modelsFetchV2]
+        queryKey: [QUERY_KEYS.modelsFetch]
       })
     },
     onError: (error) => {
@@ -215,7 +184,7 @@ export function useSyncModelCatalog() {
     onSuccess: (data) => {
       successToast(`Synced ${data.data.totalSynced} models`)
       queryClient.invalidateQueries({
-        queryKey: [QUERY_KEYS.modelsFetchV2]
+        queryKey: [QUERY_KEYS.modelsFetch]
       })
     },
     onError: (error) => {

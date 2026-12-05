@@ -8,12 +8,10 @@ import {
   DeleteModelRoute,
   GetModelByIdRoute,
   GetModelsRoute,
-  GetModelsV2Route,
   SyncCatalogRoute,
   UpdateModelRoute
 } from './model.route'
 import db from '../../db'
-import { getModelListFromProvider } from '../../lib/get-model-list'
 import { and, eq } from 'drizzle-orm'
 import { models } from '../../db/schema'
 import { syncModelCatalog } from '../../lib/model-catalog-sync'
@@ -25,41 +23,8 @@ import {
 } from '../../constants/config.constants'
 import { catalogSchema } from '../../../common/schemas/model.schema'
 
-// handler to get all the list of models available
-export const getModels: AppRouteHandler<GetModelsRoute> = async (c) => {
-  // get the valid outputs from query params
-  const { output } = c.req.valid('query')
-
-  // get all the providers that are enabled and not hidden
-  const enabledProviders = await db.query.providers.findMany({
-    where: (providers, { eq }) => and(eq(providers.enabled, true), eq(providers.hide, false))
-  })
-
-  // map over providers and fetch the model list concurrently
-  const modelPromises = enabledProviders.map(async (provider) => {
-    return await getModelListFromProvider(provider)
-  })
-
-  // wait for all promises to resolve and flatten the array
-  const nestedModels = await Promise.all(modelPromises)
-  let models = nestedModels.flat()
-
-  // filter models by output if the query parameter is provided
-  if (output) {
-    models = models.filter((model) => (model?.outputs ?? []).includes(output))
-  }
-
-  return c.json(
-    {
-      success: true,
-      data: models
-    },
-    HTTP_STATUS_CODES.OK
-  )
-}
-
 // handler to get all the list of models available from local database (V2)
-export const getModelsV2: AppRouteHandler<GetModelsV2Route> = async (c) => {
+export const getModels: AppRouteHandler<GetModelsRoute> = async (c) => {
   const { output, providerId, hidden, isFavorite, search, sortFav } = c.req.valid('query')
 
   // get all the providers that are enabled and not hidden

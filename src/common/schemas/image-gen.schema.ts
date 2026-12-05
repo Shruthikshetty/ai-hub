@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { IMAGE_GEN_SEED_LIMITS } from '../constants/image-gen.constants'
+import { IMAGE_GEN_SEED_LIMITS } from '../constants/config.constants'
 
 // generate image request schema
 export const generateImageRequestSchema = z.object({
