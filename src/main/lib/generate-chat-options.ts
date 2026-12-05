@@ -12,6 +12,28 @@ import type { OpenRouterProviderOptions } from '@openrouter/ai-sdk-provider'
 import type { ReasoningEffortLevel } from '../db/schema'
 import { REASONING_EFFORT_TO_BUDGET } from '../../common/constants/models.constants'
 
+const XAI_REASONING_EFFORT_LEVELS = ['none', 'low', 'medium', 'high', 'xhigh'] as const
+const GROQ_REASONING_EFFORT_LEVELS = ['none', 'low', 'medium', 'high'] as const
+const MISTRAL_REASONING_EFFORT_LEVELS = ['none', 'low', 'high', 'max'] as const
+const CEREBRAS_REASONING_EFFORT_LEVELS = ['none', 'low', 'medium', 'high'] as const
+const GOOGLE_THINKING_LEVELS = ['minimal', 'low', 'medium', 'high'] as const
+const OPENROUTER_REASONING_EFFORT_LEVELS = [
+  'none',
+  'minimal',
+  'low',
+  'medium',
+  'high',
+  'xhigh'
+] as const
+
+const resolveReasoningEffort = <T extends string>(
+  allowed: readonly T[],
+  reasoning?: ReasoningEffortLevel | null
+): T | undefined => {
+  if (!reasoning) return undefined
+  return allowed.includes(reasoning as T) ? (reasoning as T) : undefined
+}
+
 /**
  * Generates provider-specific chat options for streamText
  * @TODO needs a bit of reword if teh catalog can give in the type required we can eliminate the custom mapping of effort keys
@@ -22,54 +44,64 @@ export const generateChatOptions = (
 ): SharedV4ProviderOptions | undefined => {
   switch (providerId) {
     case 'openai':
-    case 'poe':
+    case 'poe': {
+      if (!reasoning) return undefined
+
       return {
         openai: {
-          reasoningEffort: reasoning ?? undefined,
-          reasoningSummary: reasoning ? 'auto' : undefined
+          reasoningEffort: reasoning,
+          reasoningSummary: 'auto'
         } satisfies OpenAILanguageModelResponsesOptions
       }
+    }
 
-    case 'xai':
+    case 'xai': {
+      const reasoningEffort = resolveReasoningEffort(XAI_REASONING_EFFORT_LEVELS, reasoning)
+      if (!reasoningEffort) return undefined
+
       return {
         xai: {
-          reasoningEffort: reasoning
-            ? reasoning === 'minimal'
-              ? 'low'
-              : reasoning === 'max'
-                ? 'xhigh'
-                : reasoning
-            : undefined,
-          reasoningSummary: reasoning ? 'auto' : undefined
+          reasoningEffort,
+          reasoningSummary: 'auto'
         } satisfies XaiLanguageModelResponsesOptions
       }
+    }
 
-    case 'openrouter':
+    case 'openrouter': {
+      const effort = resolveReasoningEffort(OPENROUTER_REASONING_EFFORT_LEVELS, reasoning)
+      if (!effort) return undefined
+
       return {
         openrouter: {
-          reasoning: reasoning
-            ? {
-                enabled: reasoning !== 'none',
-                effort: reasoning === 'max' ? 'xhigh' : reasoning
-              }
-            : undefined
+          reasoning: {
+            enabled: effort !== 'none',
+            effort
+          }
         } satisfies OpenRouterProviderOptions
       }
+    }
 
     case 'google':
     case 'google-vertex': {
-      const thinkingConfig: GoogleLanguageModelOptions['thinkingConfig'] = reasoning
-        ? reasoning === 'none'
-          ? { includeThoughts: false, thinkingBudget: 0 }
-          : {
-              includeThoughts: true,
-              thinkingLevel: reasoning === 'xhigh' || reasoning === 'max' ? 'high' : reasoning
-            }
-        : undefined
+      if (!reasoning) return undefined
+
+      if (reasoning === 'none') {
+        return {
+          [providerId]: {
+            thinkingConfig: { includeThoughts: false, thinkingBudget: 0 }
+          } satisfies GoogleLanguageModelOptions
+        }
+      }
+
+      const thinkingLevel = resolveReasoningEffort(GOOGLE_THINKING_LEVELS, reasoning)
+      if (!thinkingLevel) return undefined
 
       return {
         [providerId]: {
-          thinkingConfig
+          thinkingConfig: {
+            includeThoughts: true,
+            thinkingLevel
+          }
         } satisfies GoogleLanguageModelOptions
       }
     }
@@ -86,44 +118,38 @@ export const generateChatOptions = (
         } satisfies AnthropicLanguageModelOptions
       }
 
-    case 'groq':
+    case 'groq': {
+      const reasoningEffort = resolveReasoningEffort(GROQ_REASONING_EFFORT_LEVELS, reasoning)
+      if (!reasoningEffort) return undefined
+
       return {
         groq: {
-          reasoningEffort: reasoning
-            ? reasoning === 'minimal'
-              ? 'low'
-              : reasoning === 'xhigh' || reasoning === 'max'
-                ? 'high'
-                : reasoning
-            : undefined
+          reasoningEffort
         } satisfies GroqLanguageModelChatOptions
       }
+    }
 
-    case 'mistral':
+    case 'mistral': {
+      const reasoningEffort = resolveReasoningEffort(MISTRAL_REASONING_EFFORT_LEVELS, reasoning)
+      if (!reasoningEffort) return undefined
+
       return {
         mistral: {
-          reasoningEffort: reasoning
-            ? reasoning === 'minimal'
-              ? 'low'
-              : reasoning === 'medium' || reasoning === 'xhigh'
-                ? 'high'
-                : reasoning
-            : undefined
+          reasoningEffort
         } satisfies MistralLanguageModelChatOptions
       }
+    }
 
-    case 'cerebras':
+    case 'cerebras': {
+      const reasoningEffort = resolveReasoningEffort(CEREBRAS_REASONING_EFFORT_LEVELS, reasoning)
+      if (!reasoningEffort) return undefined
+
       return {
         cerebras: {
-          reasoningEffort: reasoning
-            ? reasoning === 'minimal'
-              ? 'low'
-              : reasoning === 'xhigh' || reasoning === 'max'
-                ? 'high'
-                : reasoning
-            : undefined
+          reasoningEffort
         } satisfies CerebrasLanguageModelChatOptions
       }
+    }
 
     case 'fireworks-ai':
       return {
