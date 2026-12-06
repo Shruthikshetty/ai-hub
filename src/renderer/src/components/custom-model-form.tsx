@@ -484,7 +484,9 @@ function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) 
                             field.handleChange({
                               ...reasoning,
                               type: nextType,
-                              effortLevels: nextType === 'fixed' ? null : reasoning.effortLevels
+                              effortLevels: nextType === 'fixed' ? null : reasoning.effortLevels,
+                              defaultState: nextType === 'fixed' ? 'enabled' : 'disabled',
+                              canToggleOff: nextType !== 'fixed'
                             })
                           }}
                         >
