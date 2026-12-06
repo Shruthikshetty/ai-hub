@@ -3,6 +3,7 @@ import {
   Modality,
   modelCapabilitiesSchema,
   ModelGetSchema,
+  reasoningConfigSchema,
   ttsOptionsSchema,
   videoOptionsSchema
 } from '@common/db-schemas/model.schema'
@@ -24,7 +25,12 @@ import { useMemo, useState } from 'react'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from './ui/select'
 import { Textarea } from './ui/textarea'
 import { ToggleGroup, ToggleGroupItem } from './ui/toggle-group'
-import { MODALITIES, TTS_OUTPUT_FORMATS } from '@common/constants/models.constants'
+import {
+  MODALITIES,
+  REASONING_EFFORT_LEVELS,
+  REASONING_TYPES,
+  TTS_OUTPUT_FORMATS
+} from '@common/constants/models.constants'
 import { MODEL_CAPABILITY_OPTIONS, ORIGIN_PROVIDERS } from '@renderer/constants/screen.constants'
 import { useAddModel, useUpdateModel } from '@renderer/services/model'
 import { MultiInput } from './multi-input'
@@ -433,6 +439,107 @@ function CustomModelForm({ onBack, type = 'ADD', model }: CustomModelFormProps) 
                   </FieldDescription>
                   {isInvalid && <FieldError errors={field.state.meta.errors} />}
                 </Field>
+              )
+            }}
+          </form.Field>
+          {/* reasoning configuration */}
+          <form.Field name="capabilities.reasoning">
+            {(field) => {
+              const reasoning = field.state.value ?? reasoningConfigSchema.parse({})
+              const selectedEfforts = reasoning.effortLevels ?? []
+
+              return (
+                <>
+                  <div>
+                    <div className="flex flex-row gap-5 items-center">
+                      <FieldLabel htmlFor="reasoning-supported">Supports Reasoning</FieldLabel>
+                      <Switch
+                        id="reasoning-supported"
+                        checked={reasoning.supported}
+                        onCheckedChange={(checked) => {
+                          if (!checked) {
+                            field.handleChange(reasoningConfigSchema.parse({}))
+                            return
+                          }
+                          field.handleChange({
+                            ...reasoning,
+                            supported: true,
+                            type: reasoning.type ?? 'effort'
+                          })
+                        }}
+                      />
+                    </div>
+                    <FieldDescription>
+                      Enable if this model supports reasoning or thinking.
+                    </FieldDescription>
+                  </div>
+                  {reasoning.supported && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                      <Field>
+                        <FieldLabel>Reasoning Type</FieldLabel>
+                        <Select
+                          value={reasoning.type ?? 'effort'}
+                          onValueChange={(val) => {
+                            const nextType = val as (typeof REASONING_TYPES)[number]
+                            field.handleChange({
+                              ...reasoning,
+                              type: nextType,
+                              effortLevels: nextType === 'fixed' ? null : reasoning.effortLevels
+                            })
+                          }}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue placeholder="Select reasoning type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {REASONING_TYPES.map((type) => (
+                              <SelectItem key={type} value={type} className="capitalize">
+                                {type}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </Field>
+                      {reasoning.type !== 'fixed' && (
+                        <Field>
+                          <FieldLabel>Effort Levels</FieldLabel>
+                          <ToggleGroup
+                            type="multiple"
+                            variant="outline"
+                            spacing={2}
+                            value={selectedEfforts}
+                            className="flex-wrap"
+                            onValueChange={(vals) => {
+                              field.handleChange({
+                                ...reasoning,
+                                effortLevels: vals.length
+                                  ? (vals as (typeof REASONING_EFFORT_LEVELS)[number][])
+                                  : null
+                              })
+                            }}
+                          >
+                            {REASONING_EFFORT_LEVELS.map((level) => {
+                              const isSelected = selectedEfforts.includes(level)
+                              return (
+                                <ToggleGroupItem
+                                  key={level}
+                                  value={level}
+                                  className="cursor-pointer capitalize active:scale-95 data-[state=on]:border-primary data-[state=on]:hover:bg-primary/30 items-center transition-colors"
+                                >
+                                  {isSelected && <Check className="size-3.5 text-success" />}
+                                  {level}
+                                </ToggleGroupItem>
+                              )
+                            })}
+                          </ToggleGroup>
+                          <FieldDescription>
+                            Select the effort levels supported by this model.
+                          </FieldDescription>
+                        </Field>
+                      )}
+                    </div>
+                  )}
+                </>
               )
             }}
           </form.Field>
