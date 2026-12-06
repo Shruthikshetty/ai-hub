@@ -52,10 +52,25 @@ export async function autoStartConnectors(): Promise<void> {
   }
 }
 
+// store a local ref to the sync ref promise
+let initialCatalogSyncPromise: Promise<void> | null = null
+
 /**
  * Syncs the remote model catalog on startup if no GitHub catalog models exist locally yet.
+ * return the inflight promise in case required to wait in model fetch routes
  */
-export async function syncInitialModelCatalog(): Promise<void> {
+export function syncInitialModelCatalog(): Promise<void> {
+  if (!initialCatalogSyncPromise) {
+    initialCatalogSyncPromise = runInitialModelCatalogSync()
+  }
+  return initialCatalogSyncPromise
+}
+
+/**
+ * used to sync models from github on startup
+ * and only update if the model is older than MODEL_RESYNC_DAYS
+ */
+async function runInitialModelCatalogSync(): Promise<void> {
   try {
     // get one github model entry
     const existing = await db
