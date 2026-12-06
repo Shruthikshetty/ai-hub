@@ -9,7 +9,8 @@ import type { OpenAICompatibleLanguageModelChatOptions } from '@ai-sdk/openai-co
 import type { SharedV4ProviderOptions } from '@ai-sdk/provider'
 import type { XaiLanguageModelResponsesOptions } from '@ai-sdk/xai'
 import type { OpenRouterProviderOptions } from '@openrouter/ai-sdk-provider'
-import type { ReasoningEffortLevel } from '../db/schema'
+import type { conversations, ReasoningEffortLevel } from '../db/schema'
+import type { ReasoningConfig } from '../../common/db-schemas/model.schema'
 import { REASONING_EFFORT_TO_BUDGET } from '../../common/constants/models.constants'
 
 const XAI_REASONING_EFFORT_LEVELS = ['none', 'low', 'medium', 'high', 'xhigh'] as const
@@ -39,8 +40,17 @@ const resolveReasoningEffort = <T extends string>(
  */
 export const generateChatOptions = (
   providerId: string,
-  reasoning?: ReasoningEffortLevel | null
+  reasoningConfig?: ReasoningConfig | null,
+  conversation?: typeof conversations.$inferSelect | null
 ): SharedV4ProviderOptions | undefined => {
+  const supportsReasoning = !!reasoningConfig?.supported && reasoningConfig.type !== 'fixed'
+  const reasoning =
+    supportsReasoning &&
+    conversation?.reasoning &&
+    reasoningConfig?.effortLevels?.includes(conversation.reasoning)
+      ? conversation.reasoning
+      : undefined
+
   switch (providerId) {
     case 'openai':
     case 'poe': {
