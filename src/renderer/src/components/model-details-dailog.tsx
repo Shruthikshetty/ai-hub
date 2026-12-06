@@ -27,6 +27,7 @@ function ModelDetailsDialog({
   capabilityBadges,
   handleToggleFavorite,
   handleToggleVisibility,
+  isUpdating,
   children
 }: {
   model: ModelGetSchema
@@ -34,6 +35,7 @@ function ModelDetailsDialog({
   children: React.ReactNode
   handleToggleFavorite: () => void
   handleToggleVisibility: () => void
+  isUpdating: boolean
 }) {
   const [open, setOpen] = useState(false)
 
@@ -139,6 +141,7 @@ function ModelDetailsDialog({
                 model.isFavorite &&
                   'bg-amber-500/15! text-amber-400! border-amber-500/30! hover:bg-amber-500/20!'
               )}
+              disabled={isUpdating}
               onClick={handleToggleFavorite}
               aria-label={model.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
             >
@@ -150,6 +153,7 @@ function ModelDetailsDialog({
               variant="outline"
               className={cn('active:scale-95 transition-colors', model.isHidden && 'bg-secondary!')}
               onClick={handleToggleVisibility}
+              disabled={isUpdating}
               aria-label={model.isHidden ? 'Show in chat' : 'Hide from chat'}
             >
               {model.isHidden ? <EyeOff /> : <Eye />}
@@ -186,10 +190,11 @@ function ModelDetailsDialog({
             {capabilityDetails.map(({ label, supported }) => (
               <div key={label} className="flex items-center gap-2">
                 {supported ? (
-                  <Check className="size-4 shrink-0 text-success" />
+                  <Check aria-hidden="true" className="size-4 shrink-0 text-success" />
                 ) : (
-                  <Minus className="size-4 shrink-0 text-muted-foreground" />
+                  <Minus aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
                 )}
+                <span className="sr-only">{supported ? 'Supported:' : 'Not supported:'}</span>
                 <span className={cn(supported ? 'text-foreground' : 'text-muted-foreground')}>
                   {label}
                 </span>

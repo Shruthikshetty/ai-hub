@@ -20,7 +20,7 @@ function ModelCard({
   const capabilityBadges = useMemo(() => getModelBadges(model), [model])
 
   //hook to update model
-  const { mutate: updateModelMutation } = useUpdateModel()
+  const { mutate: updateModelMutation, isPending: isUpdatingModel } = useUpdateModel()
   //hook to delete model
   const { mutate: deleteModelMutation } = useDeleteModel()
 
@@ -59,6 +59,7 @@ function ModelCard({
                 handleToggleFavorite={handleToggleFavorite}
                 handleToggleVisibility={handleToggleVisibility}
                 capabilityBadges={capabilityBadges}
+                isUpdating={isUpdatingModel}
               >
                 <Button
                   type="button"
@@ -95,6 +96,7 @@ function ModelCard({
               variant="ghost"
               size="icon"
               onClick={handleToggleFavorite}
+              disabled={isUpdatingModel}
               aria-label={model.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
             >
               <Star
@@ -109,6 +111,7 @@ function ModelCard({
               variant={model.isHidden ? 'secondary' : 'ghost'}
               size="icon"
               onClick={handleToggleVisibility}
+              disabled={isUpdatingModel}
               aria-label={model.isHidden ? 'Show in chat' : 'Hide from chat'}
             >
               {model.isHidden ? (

@@ -5,7 +5,14 @@ import { z } from 'zod'
 // schemas-----------------
 
 export const streamChatRequestSchema = z.object({
-  messages: z.array(z.any()) as unknown as z.ZodType<AppUIMessage[]>, // allowing with loose types to  allow dynamic tool parts like external mcp , tools
+  messages: z.array(
+    z
+      .object({
+        role: z.string(),
+        parts: z.array(z.any())
+      })
+      .loose()
+  ) as unknown as z.ZodType<AppUIMessage[]>, // allowing loose part/extra fields while validating the message envelope
   model: z.object({
     id: z.string(),
     providerId: z.string(),
