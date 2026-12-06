@@ -217,7 +217,7 @@ Generate dynamic videos directly from prompts using supported models. Browse you
 
 ### Voice Generation (TTS)
 
-Synthesize natural-sounding speech with configurable voices, formats, and speeds.
+Synthesize natural-sounding speech with configurable models and voices.
 ![Voice Generation TTS](./screenshots/tts-options.png)
 
 ### AI Providers

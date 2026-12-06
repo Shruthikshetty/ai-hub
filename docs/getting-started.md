@@ -42,8 +42,8 @@ AI Hub uses a local **Model Catalog** to track available models and their capabi
 
 ### Syncing the Model Catalog
 
-- **Automatic Sync:** AI Hub automatically syncs the remote model catalog on first launch and refreshes it every 7 days.
-- **Manual Resync:** If a new cloud model was recently released and isn't showing up yet, go to **Settings → Catalog** and click **Sync Catalog**. Your favorites, hidden models, and custom models are preserved during sync.
+- **Automatic Sync:** AI Hub automatically syncs the remote model catalog on first launch and refreshes it on startup when the previous sync is at least 7 days old.
+- **Manual Resync:** If a new cloud model was recently released and isn't showing up yet, go to **Settings → Catalog** and click **Sync Catalog**. Favorites and hidden flags for catalog models that remain in the remote catalog, along with custom models, are preserved during sync.
 
 ### Adding Missing or Local Models (Ollama, LM Studio, Custom Providers)
 
@@ -53,7 +53,7 @@ Local providers like **Ollama** and **LM Studio** (as well as private, fine-tune
 2. Open **Settings → Catalog** and click **Add Custom Model**.
 3. Choose the **Provider** (e.g., `ollama`, `lm-studio`, or a custom OpenAI-compatible provider).
 4. Enter the exact **Model ID** expected by that provider (e.g., `llama3.2` or `qwen2.5-coder` for Ollama, or the loaded model identifier in LM Studio) and a display **Name**.
-5. Configure its **Inputs / Outputs** and **Capabilities** (such as Vision, Function Calling, or Reasoning) if needed, then save.
+5. Select at least one **Input** and **Output** modality (for a basic chat model, choose **Text** for both), configure optional **Capabilities** (such as Vision, Function Calling, or Reasoning) if needed, then save.
 
 > [!NOTE]
 > Custom models added in-app are kept separate from the remote catalog and will **not** be overwritten when you run **Sync Catalog**.

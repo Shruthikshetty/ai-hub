@@ -93,11 +93,14 @@ export const generateChatOptions = (
 
     case 'google':
     case 'google-vertex': {
+      // due to internal logic of the provider wrapper
+      const optionsKey = providerId === 'google-vertex' ? 'googleVertex' : 'google'
+
       if (!reasoning) {
         if (!isFixedReasoning) return undefined
 
         return {
-          [providerId]: {
+          [optionsKey]: {
             thinkingConfig: { includeThoughts: true }
           } satisfies GoogleLanguageModelOptions
         }
@@ -105,7 +108,7 @@ export const generateChatOptions = (
 
       if (reasoning === 'none') {
         return {
-          [providerId]: {
+          [optionsKey]: {
             thinkingConfig: { includeThoughts: false, thinkingBudget: 0 }
           } satisfies GoogleLanguageModelOptions
         }
@@ -115,7 +118,7 @@ export const generateChatOptions = (
       if (!thinkingLevel) return undefined
 
       return {
-        [providerId]: {
+        [optionsKey]: {
           thinkingConfig: {
             includeThoughts: true,
             thinkingLevel
