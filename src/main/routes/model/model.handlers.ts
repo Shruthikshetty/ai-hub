@@ -15,10 +15,12 @@ import db from '../../db'
 import { and, eq } from 'drizzle-orm'
 import { models } from '../../db/schema'
 import { fetchAndSyncModelCatalog } from '../../lib/model-catalog-sync'
+import { syncInitialModelCatalog } from '../../lib/startup'
 import { matchesSearchTokens } from '../../../common/utils/search.util'
 
 // handler to get all the list of models available from local database (V2)
 export const getModels: AppRouteHandler<GetModelsRoute> = async (c) => {
+  await syncInitialModelCatalog() // in case it's not synced yet, wait for it to finish
   const { output, providerId, hidden, isFavorite, search, sortFav } = c.req.valid('query')
 
   // get all the providers that are enabled and not hidden
