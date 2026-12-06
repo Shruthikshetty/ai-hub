@@ -43,7 +43,8 @@ export const generateChatOptions = (
   reasoningConfig?: ReasoningConfig | null,
   conversation?: typeof conversations.$inferSelect | null
 ): SharedV4ProviderOptions | undefined => {
-  const supportsReasoning = !!reasoningConfig?.supported && reasoningConfig.type !== 'fixed'
+  const isFixedReasoning = !!reasoningConfig?.supported && reasoningConfig.type === 'fixed'
+  const supportsReasoning = !!reasoningConfig?.supported && !isFixedReasoning
   const reasoning =
     supportsReasoning &&
     conversation?.reasoning &&
@@ -54,11 +55,11 @@ export const generateChatOptions = (
   switch (providerId) {
     case 'openai':
     case 'poe': {
-      if (!reasoning) return undefined
+      if (!reasoning && !isFixedReasoning) return undefined
 
       return {
         openai: {
-          reasoningEffort: reasoning,
+          ...(reasoning ? { reasoningEffort: reasoning } : {}),
           reasoningSummary: 'auto'
         } satisfies OpenAILanguageModelResponsesOptions
       }
@@ -92,7 +93,15 @@ export const generateChatOptions = (
 
     case 'google':
     case 'google-vertex': {
-      if (!reasoning) return undefined
+      if (!reasoning) {
+        if (!isFixedReasoning) return undefined
+
+        return {
+          [providerId]: {
+            thinkingConfig: { includeThoughts: true }
+          } satisfies GoogleLanguageModelOptions
+        }
+      }
 
       if (reasoning === 'none') {
         return {

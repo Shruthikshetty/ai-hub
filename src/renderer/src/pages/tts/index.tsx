@@ -42,6 +42,7 @@ const TTSPage = () => {
 
   // derive the voice options for the selected model
   const voiceOptions = model?.ttsOptions?.voices ?? []
+  const selectedVoice = voiceOptions.some((v) => v.id === voice) ? voice : ''
 
   // fetch all the list of generated media
   const {
@@ -58,14 +59,14 @@ const TTSPage = () => {
 
   // handle submit function
   const handleSubmit = () => {
-    if (!model || !voice) return
+    if (!model || !selectedVoice) return
     // scroll to top
     virtuosoRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
     generateSpeech(
       {
         model: model,
         text: prompt,
-        voice: voice
+        voice: selectedVoice
       },
       {
         onSuccess: () => {
@@ -126,7 +127,7 @@ const TTSPage = () => {
             {/* model selector */}
             <AppModelSelector modelType="audio" output="audio" />
             {/* voice selector */}
-            <Select value={voice} onValueChange={(value) => setVoice(value)}>
+            <Select value={selectedVoice} onValueChange={(value) => setVoice(value)}>
               <SelectTrigger
                 hideIcon
                 customIcon={<Volume2 />}
@@ -145,7 +146,7 @@ const TTSPage = () => {
           </PromptInputTools>
           {/* submit button */}
           <PromptInputSubmit
-            disabled={isPending || !model || !prompt.trim() || !voice}
+            disabled={isPending || !model || !prompt.trim() || !selectedVoice}
             status={isPending ? 'submitted' : 'ready'}
           />
         </PromptInputFooter>
