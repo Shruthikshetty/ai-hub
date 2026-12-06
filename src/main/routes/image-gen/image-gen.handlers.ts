@@ -20,7 +20,7 @@ export const generateImage: AppRouteHandler<GenerateImageRoute> = async (c) => {
   // get the provider as per user model
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const modelProvider: any = await getProviderInstanceModel({
-    provider: model.provider
+    provider: model.providerId
   })
 
   // check if provider is capable of generating images
@@ -43,8 +43,8 @@ export const generateImage: AppRouteHandler<GenerateImageRoute> = async (c) => {
     seed: seed,
     aspectRatio: aspectRatio,
     n: 1, // @TODO fix 1 for now
-    // generate the model based options
-    providerOptions: generateImageProviderBasedOption({ provider: model.provider, quality })
+    // generate the model based options @TODO check and fill this incrementally
+    providerOptions: generateImageProviderBasedOption({ provider: model.providerId, quality })
   })
 
   // store the image in file and get the url
@@ -62,7 +62,7 @@ export const generateImage: AppRouteHandler<GenerateImageRoute> = async (c) => {
       type: 'image',
       prompt: prompt,
       modelId: model.id,
-      provider: model.provider
+      provider: model.providerId
     })
   } catch (err) {
     deleteMediaFile(relativePath)

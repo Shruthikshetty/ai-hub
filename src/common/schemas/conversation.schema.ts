@@ -1,7 +1,7 @@
 import { messagesSchema } from '../db-schemas/message.schema'
 import { conversationsSchema } from '../db-schemas/conversation.schema'
 import { z } from 'zod'
-import { REASONING_OPTIONS } from '../constants/global.constants'
+import { REASONING_EFFORT_LEVELS } from '../constants/models.constants'
 
 // response schema for fetching all conversations
 export const fetchAllConversationsResponseSchema = z.object({
@@ -86,7 +86,7 @@ export const conversationAdditionalOptions = z.object({
 })
 
 // reasoning options
-export const reasoningOptionsSchema = z.enum(REASONING_OPTIONS)
+export const reasoningOptionsSchema = z.enum(REASONING_EFFORT_LEVELS)
 
 // extract types
 export type FetchAllConversationsResponseSchemaType = z.infer<

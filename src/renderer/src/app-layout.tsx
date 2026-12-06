@@ -18,7 +18,7 @@ const AppLayout = ({ children }: { children: React.ReactNode }) => {
       <TooltipProvider>
         <QueryClientProvider client={queryClient}>
           <ScreenLoaderProvider>
-            <div className="h-screen w-screen flex flex-row justify-baseline">
+            <div className="h-screen w-screen overflow-hidden flex flex-row justify-baseline">
               <AppSideTray />
               <div className="bg-background overflow-auto w-full">{children}</div>
             </div>

@@ -19,7 +19,7 @@ export const generateVideo: AppRouteHandler<GenerateVideoRoute> = async (c) => {
   // get the provider as per user model
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const modelProvider: any = await getProviderInstanceModel({
-    provider: model.provider
+    provider: model.providerId
   })
 
   // check if provider is capable of generating videos
@@ -58,7 +58,7 @@ export const generateVideo: AppRouteHandler<GenerateVideoRoute> = async (c) => {
       type: 'video',
       prompt: prompt,
       modelId: model.id,
-      provider: model.provider
+      provider: model.providerId
     })
   } catch (err) {
     deleteMediaFile(relativePath)

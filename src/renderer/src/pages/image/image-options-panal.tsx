@@ -1,11 +1,6 @@
-import {
-  DEFAULT_IMAGE_ASPECT_RATIO,
-  DEFAULT_IMAGE_SIZE_OPTION,
-  IMAGE_GEN_OPTIONS,
-  IMAGE_GEN_SEED_LIMITS
-} from '@common/constants/image-gen.constants'
-import { ModelSchemaType } from '@common/schemas/model.schema'
+import { ModelGetSchema } from '@common/db-schemas/model.schema'
 import ResizableSidePanel from '@renderer/components/resizable-side-panel'
+import XButton from '@renderer/components/x-button'
 import { Input } from '@renderer/components/ui/input'
 import { Label } from '@renderer/components/ui/label'
 import {
@@ -22,6 +17,7 @@ import { getRandomSeed } from '@renderer/lib/generation.utild'
 import { useImagOptions } from '@renderer/state-management/image-options.store'
 import { Shuffle } from 'lucide-react'
 import { useEffect, useRef } from 'react'
+import { IMAGE_GEN_SEED_LIMITS } from '@common/constants/config.constants'
 
 /**
  * This panel contains additional options that can be used with image generation
@@ -32,28 +28,32 @@ const ImageOptionsPanel = ({
 }: {
   isOpen: boolean
   setIsOpen: (isOpen: boolean) => void
-  model: ModelSchemaType | null
+  model: ModelGetSchema | null
 }) => {
   // get the state from the store for image options
   const { setSize, setQuality, size, quality, setSeed, seed, setAspectRatio, aspectRatio } =
     useImagOptions()
-  // Get active options based on the selected model's provider
-  const provider = model?.provider
-  const options = provider ? IMAGE_GEN_OPTIONS?.[provider] : undefined
+  // Get active options based on the selected model
+  const provider = model?.providerId
+  const modelId = model?.id
+  const options = provider && model.imageOptions ? model.imageOptions : undefined
 
-  // keep track of the provider during the current component mount cycle
-  const lastProviderRef = useRef<string | undefined>(provider)
+  // keep track of the selected model (provider + id) during the current component mount cycle
+  const lastModelKeyRef = useRef<string | undefined>(
+    provider && modelId ? `${provider}:${modelId}` : undefined
+  )
 
-  // reset options only when the model provider actually changes
+  // reset options when the selected model or provider changes
   useEffect(() => {
-    if (provider && provider !== lastProviderRef.current) {
+    const modelKey = provider && modelId ? `${provider}:${modelId}` : undefined
+    if (modelKey && modelKey !== lastModelKeyRef.current) {
       setSize(undefined)
       setQuality(undefined)
       setSeed(undefined)
       setAspectRatio(undefined)
     }
-    lastProviderRef.current = provider
-  }, [provider, setSize, setQuality, setSeed, setAspectRatio])
+    lastModelKeyRef.current = modelKey
+  }, [provider, modelId, setSize, setQuality, setSeed, setAspectRatio])
 
   return (
     <ResizableSidePanel {...rest}>
@@ -73,7 +73,7 @@ const ImageOptionsPanel = ({
           ) : (
             <>
               {/* Size Select */}
-              {options?.size && options.size.length > 0 && (
+              {options?.sizes && options.sizes.length > 0 && (
                 <div className="space-y-2">
                   <Label
                     htmlFor="size-select"
@@ -81,28 +81,31 @@ const ImageOptionsPanel = ({
                   >
                     Image Size
                   </Label>
-                  <Select
-                    value={size || DEFAULT_IMAGE_SIZE_OPTION}
-                    onValueChange={(value) =>
-                      setSize(value === DEFAULT_IMAGE_SIZE_OPTION ? undefined : value)
-                    }
-                  >
-                    <SelectTrigger id="size-select" className="w-full">
-                      <SelectValue placeholder="Select size" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {options.size.map((opt) => (
-                        <SelectItem key={opt.id} value={opt.id}>
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="flex items-center gap-1.5">
+                    <Select
+                      value={size ?? ''}
+                      onValueChange={(value) => setSize(value || undefined)}
+                    >
+                      <SelectTrigger id="size-select" className="flex-1">
+                        <SelectValue placeholder="Auto" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {options.sizes.map((opt) => (
+                          <SelectItem key={opt} value={opt}>
+                            <p className="capitalize">{opt}</p>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {size && (
+                      <XButton title="Clear image size" onClick={() => setSize(undefined)} />
+                    )}
+                  </div>
                 </div>
               )}
 
               {/* aspect ratio */}
-              {options?.aspectRatio && options.aspectRatio.length > 0 && (
+              {options?.aspectRatios && options.aspectRatios.length > 0 && (
                 <div className="space-y-2">
                   <Label
                     htmlFor="aspect-ratio-select"
@@ -110,28 +113,39 @@ const ImageOptionsPanel = ({
                   >
                     Aspect Ratio
                   </Label>
-                  <Select
-                    value={aspectRatio || DEFAULT_IMAGE_ASPECT_RATIO}
-                    onValueChange={(value) =>
-                      setAspectRatio(value === DEFAULT_IMAGE_ASPECT_RATIO ? undefined : value)
-                    }
-                  >
-                    <SelectTrigger id="aspect-ratio-select" className="w-full">
-                      <SelectValue placeholder="Select aspect ratio" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {options.aspectRatio.map((opt) => (
-                        <SelectItem key={opt.id} value={opt.id}>
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="flex items-center gap-1.5">
+                    <Select
+                      value={aspectRatio ?? ''}
+                      onValueChange={(value) => setAspectRatio(value || undefined)}
+                    >
+                      <SelectTrigger id="aspect-ratio-select" className="flex-1">
+                        <SelectValue placeholder="Auto" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {options.aspectRatios.map((opt) => (
+                          <SelectItem key={opt} value={opt}>
+                            <p className="capitalize">{opt}</p>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {aspectRatio && (
+                      <XButton
+                        title="Clear aspect ratio"
+                        onClick={() => setAspectRatio(undefined)}
+                      />
+                    )}
+                  </div>
                 </div>
               )}
 
-              {/*  show error if both size and aspect ratio are set */}
-              {size && aspectRatio ? (
+              {/*  show error if both size and aspect ratio are available and set */}
+              {options?.sizes &&
+              options.sizes.length > 0 &&
+              options?.aspectRatios &&
+              options.aspectRatios.length > 0 &&
+              size &&
+              aspectRatio ? (
                 <p className="text-sm font-normal text-destructive ">
                   size and aspect ratio cannot be selected together. Note if both options are
                   visible then please select either size or aspect ratio which ever works as per the
@@ -140,7 +154,7 @@ const ImageOptionsPanel = ({
               ) : null}
 
               {/* Quality Select */}
-              {options?.quality && options.quality.length > 0 && (
+              {options?.qualities && options.qualities.length > 0 && (
                 <div className="space-y-2">
                   <Label
                     htmlFor="quality-select"
@@ -148,23 +162,31 @@ const ImageOptionsPanel = ({
                   >
                     Image Quality
                   </Label>
-                  <Select value={quality} onValueChange={setQuality}>
-                    <SelectTrigger id="quality-select" className="w-full">
-                      <SelectValue placeholder="Select quality" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {options.quality.map((opt) => (
-                        <SelectItem key={opt.id} value={opt.id}>
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <div className="flex items-center gap-1.5">
+                    <Select
+                      value={quality ?? ''}
+                      onValueChange={(value) => setQuality(value || undefined)}
+                    >
+                      <SelectTrigger id="quality-select" className="flex-1">
+                        <SelectValue placeholder="Auto" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {options.qualities.map((opt) => (
+                          <SelectItem key={opt} value={opt}>
+                            <p className="capitalize">{opt}</p>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {quality && (
+                      <XButton title="Clear image quality" onClick={() => setQuality(undefined)} />
+                    )}
+                  </div>
                 </div>
               )}
 
               {/* Seed */}
-              {options?.seed && (
+              {options?.supportsSeed && (
                 <div className="space-y-2">
                   <div className="flex flex-row gap-2 items-center justify-between pr-3">
                     <Label

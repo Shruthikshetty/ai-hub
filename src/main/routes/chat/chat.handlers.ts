@@ -5,7 +5,6 @@ import { StreamChatRoute } from './chat.routes'
 import { AppRouteHandler } from '../../types'
 import * as HTTP_STATUS_CODES from '../../constants/http-status-codes.constants'
 import { createIdGenerator, convertToModelMessages, streamText, isStepCount } from 'ai'
-import { OpenAILanguageModelResponsesOptions } from '@ai-sdk/openai'
 import { getProviderInstanceModel } from '../../lib/get-provider-instance'
 import db from '../../db'
 import { messages as messageSchema } from '../../../common/db-schemas/message.schema'
@@ -15,7 +14,7 @@ import { eq } from 'drizzle-orm'
 import { conversations } from '../../db/schema'
 import { normalizeMessages } from '../../lib/normalize-messages'
 import { getTools } from '../../lib/get-tools'
-import { GoogleLanguageModelOptions } from '@ai-sdk/google'
+import { generateChatOptions } from '../../lib/generate-chat-options'
 
 // handler for stream chat route
 export const streamChat: AppRouteHandler<StreamChatRoute> = async (c) => {
@@ -57,9 +56,12 @@ export const streamChat: AppRouteHandler<StreamChatRoute> = async (c) => {
   const tools = await getTools(conversation)
   // const get the provider as per user model
   const modelProvider = await getProviderInstanceModel({
-    provider: model.provider,
+    provider: model.providerId,
     toolAccess: !!tools
   })
+
+  // generate provider specific options
+  const providerOptions = generateChatOptions(model.providerId, model.reasoning, conversation)
 
   // stream the response from ai model
   const result = streamText({
@@ -68,17 +70,7 @@ export const streamChat: AppRouteHandler<StreamChatRoute> = async (c) => {
     tools,
     stopWhen: isStepCount(20),
     instructions: conversation?.systemPrompt ?? undefined,
-    providerOptions: {
-      openai: {
-        reasoningEffort: 'low',
-        reasoningSummary: 'auto'
-      } as OpenAILanguageModelResponsesOptions,
-      google: {
-        thinkingConfig: {
-          includeThoughts: true
-        }
-      } as GoogleLanguageModelOptions
-    }
+    providerOptions
   })
 
   //@TODO ADD custom error handling here
@@ -106,7 +98,8 @@ export const streamChat: AppRouteHandler<StreamChatRoute> = async (c) => {
       if (messages.length <= 2) {
         // do not wait for this to complete
         generateTitle({
-          model,
+          modelId: model.id,
+          providerId: model.providerId,
           message: messages[0].parts.find((part) => part.type === 'text')?.text || '',
           conversationId
         })

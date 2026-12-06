@@ -18,7 +18,6 @@ import { useFetchInfiniteMedia } from '@renderer/services/media'
 import { useGenerateSpeech } from '@renderer/services/tts'
 import useSelectedModel from '@renderer/state-management/selected-model.store'
 import { useRef, useState } from 'react'
-import { VOICE_OPTIONS } from '@common/constants/voices.constants'
 import GeneratedAudioDisplay from '@renderer/components/generated-audio-display'
 import { Volume2 } from 'lucide-react'
 import { VirtuosoGrid, VirtuosoGridHandle } from 'react-virtuoso'
@@ -42,7 +41,8 @@ const TTSPage = () => {
   const model = useSelectedModel((state) => state.models['audio'])
 
   // derive the voice options for the selected model
-  const voiceOptions = VOICE_OPTIONS?.[model?.provider as keyof typeof VOICE_OPTIONS] ?? []
+  const voiceOptions = model?.ttsOptions?.voices ?? []
+  const selectedVoice = voiceOptions.some((v) => v.id === voice) ? voice : ''
 
   // fetch all the list of generated media
   const {
@@ -59,14 +59,14 @@ const TTSPage = () => {
 
   // handle submit function
   const handleSubmit = () => {
-    if (!model || !voice) return
+    if (!model || !selectedVoice) return
     // scroll to top
     virtuosoRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
     generateSpeech(
       {
         model: model,
         text: prompt,
-        voice: voice
+        voice: selectedVoice
       },
       {
         onSuccess: () => {
@@ -127,7 +127,7 @@ const TTSPage = () => {
             {/* model selector */}
             <AppModelSelector modelType="audio" output="audio" />
             {/* voice selector */}
-            <Select value={voice} onValueChange={(value) => setVoice(value)}>
+            <Select value={selectedVoice} onValueChange={(value) => setVoice(value)}>
               <SelectTrigger
                 hideIcon
                 customIcon={<Volume2 />}
@@ -146,7 +146,7 @@ const TTSPage = () => {
           </PromptInputTools>
           {/* submit button */}
           <PromptInputSubmit
-            disabled={isPending || !model || !prompt.trim() || !voice}
+            disabled={isPending || !model || !prompt.trim() || !selectedVoice}
             status={isPending ? 'submitted' : 'ready'}
           />
         </PromptInputFooter>

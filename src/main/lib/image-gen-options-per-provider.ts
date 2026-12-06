@@ -1,5 +1,4 @@
 import { type XaiImageModelOptions } from '@ai-sdk/xai'
-import { DEFAULT_IMAGE_ASPECT_RATIO } from '../../common/constants/image-gen.constants'
 
 /**
  * types
@@ -33,13 +32,14 @@ export const generateImageProviderBasedOption = ({
       if (!quality) return undefined
       return {
         xai: {
-          quality: quality === DEFAULT_IMAGE_ASPECT_RATIO ? undefined : quality
+          quality: quality
         } as XaiImageModelOptions
       }
     case 'custom':
       return {
         [provider]: {
-          response_format: 'b64_json'
+          response_format: 'b64_json',
+          ...(quality ? { quality } : {})
         }
       }
     default:

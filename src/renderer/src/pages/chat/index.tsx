@@ -57,7 +57,7 @@ const ChatPage = () => {
   // this is the options panel state to show the model options
   const [optionsPanelOpen, setOptionsPanelOpen] = useState(false)
   // fetch all my models list
-  const { data: modelData } = useFetchModels({ output: 'text' })
+  const { data: modelData } = useFetchModels({ output: 'text', hidden: false })
   // get the selected conversation
   const selectedConversation = useSelectedConversation((state) => state.conversation)
   // get the query client
@@ -125,14 +125,23 @@ const ChatPage = () => {
     if (modelRestoredForChatId.current === chatId) return
 
     // get the model set in conversation
-    const model = modelData.data.find((m) => m.id === selectedConversation?.modelId)
+    const model = modelData.data.find(
+      (m) =>
+        m.id === selectedConversation?.modelId && m.providerId === selectedConversation?.provider
+    )
     // set the selected model (fallback to first available model)
     const modelToSet = model ?? modelData.data[0]
     if (modelToSet) {
       setSelectedModel('chat', modelToSet)
       modelRestoredForChatId.current = chatId
     }
-  }, [chatId, modelData, selectedConversation?.modelId, setSelectedModel])
+  }, [
+    chatId,
+    modelData,
+    selectedConversation?.modelId,
+    selectedConversation?.provider,
+    setSelectedModel
+  ])
 
   // function to handle submit of the prompt input
   const handleSubmit = (message: PromptInputMessage) => {
@@ -151,7 +160,11 @@ const ChatPage = () => {
       },
       {
         body: {
-          model: selectedModel,
+          model: {
+            id: selectedModel.id,
+            providerId: selectedModel.providerId,
+            reasoning: selectedModel.capabilities?.reasoning
+          },
           conversationId: selectedConversation?.id
         }
       }

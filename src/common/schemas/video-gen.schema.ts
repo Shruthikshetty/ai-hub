@@ -1,10 +1,12 @@
 import { z } from 'zod'
-import { modelSchema } from './model.schema'
 
 // generate video request schema
 export const generateVideoRequestSchema = z.object({
   prompt: z.string().trim().min(1, 'Prompt is required'),
-  model: modelSchema
+  model: z.object({
+    id: z.string(),
+    providerId: z.string()
+  })
 })
 
 // generate video response schema
