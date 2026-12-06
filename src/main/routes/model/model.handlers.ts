@@ -123,7 +123,8 @@ export const addModel: AppRouteHandler<AddModelRoute> = async (c) => {
     .insert(models)
     .values({
       ...body,
-      source: body.source ?? 'in-app'
+      source: body.source ?? 'in-app',
+      isDeprecated: body.isDeprecated ?? false
     })
     .returning()
 

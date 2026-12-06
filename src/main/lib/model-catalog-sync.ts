@@ -14,6 +14,7 @@ export async function syncModelCatalog(remoteCatalog: Catalog) {
   if (remoteCatalog.models.length === 0) {
     return { totalSynced: 0, preservedPreferences: 0 }
   }
+  let totalSynced = 0
   // new date
   const now = new Date()
 
@@ -25,8 +26,7 @@ export async function syncModelCatalog(remoteCatalog: Catalog) {
         providerId: models.providerId,
         id: models.id,
         isFavorite: models.isFavorite,
-        isHidden: models.isHidden,
-        sortOrder: models.sortOrder
+        isHidden: models.isHidden
       })
       .from(models)
       .where(
@@ -48,24 +48,27 @@ export async function syncModelCatalog(remoteCatalog: Catalog) {
         source: 'github' as const,
         isFavorite: savedPref?.isFavorite ?? false,
         isHidden: savedPref?.isHidden ?? false,
-        sortOrder: savedPref?.sortOrder ?? 0,
+        sortOrder: 0, // not supported as ok now
         syncedAt: now
       }
     })
 
     // insert in chunks
     for (let i = 0; i < rowsToInsert.length; i += MODEL_INSERT_CHUNK_SIZE) {
-      await tx
+      const inserted = await tx
         .insert(models)
         .values(rowsToInsert.slice(i, i + MODEL_INSERT_CHUNK_SIZE))
         .onConflictDoNothing({
           target: [models.providerId, models.id] // composite primary key
         })
+        .returning({ id: models.id })
+
+      totalSynced += inserted?.length ?? 0
     }
 
     // return the stats
     return {
-      totalSynced: rowsToInsert.length,
+      totalSynced,
       preservedPreferences: preferenceRows.length
     }
   })
