@@ -11,19 +11,19 @@ This document tracks the capabilities of various AI providers integrated into th
 
 | Provider         | Chat | Tool Calling | Image | Video | TTS | Web Search |
 | :--------------- | :--: | :----------: | :---: | :---: | :-: | :--------: |
-| Open AI          |  ✓   |      ✓       |   ✓   |   ✓   |  ✓  |     ✓      |
+| Open AI          |  ✓   |      ✓       |   ✓   |   X   |  ✓  |     ✓      |
 | Ollama           |  ✓   |      ✓       |   X   |   X   |  X  |     X      |
 | Open Router      |  ✓   |      ✓       |   X   |   X   |  X  |     X      |
-| Google AI Studio |  ✓   |              |       |       |     |            |
+| Google AI Studio |  ✓   |      ✓       |       |   X   |     |            |
 | Google Vertex AI |  ✓   |              |       |   X   |     |            |
 | AI Gateway       |  ✓   |      ✓       |   ✓   |       |     |            |
 | Groq             |  ✓   |      ✓       |   X   |   X   |     |     !      |
 | Hugging Face     |  ✓   |              |       |       |     |            |
 | xAI              |  ✓   |      ✓       |   ✓   |   ✓   |  X  |     ✓      |
 | Together AI      |      |              |       |       |     |            |
-| Fireworks AI     |  ✓   |              |       |       |     |            |
+| Fireworks AI     |  ✓   |      ✓       |   X   |   X   |  X  |            |
 | LM Studio        |  ✓   |              |       |       |     |            |
-| Mistral          |  ✓   |              |       |       |     |            |
+| Mistral          |  ✓   |              |   X   |   X   |     |            |
 | Cerebras         |  ✓   |              |       |       |     |            |
 | ElevenLabs       |  X   |      X       |   X   |   X   |  ✓  |            |
 | Nvidia NIM       |  ✓   |              |       |       |     |            |
@@ -32,6 +32,6 @@ This document tracks the capabilities of various AI providers integrated into th
 | Poe              |  !   |              |   X   |   X   |  X  |     X      |
 | Ninja Chat       |  ✓   |      ✓       |   ✓   |   X   |  X  |     X      |
 | Open Code        |  ✓   |      ✓       |   X   |   X   |  X  |     X      |
-| Anthropic        |  ✓   |              |   X   |   X   |  X  |            |
+| Anthropic        |  ✓   |      ✓       |   X   |   X   |  X  |            |
 | nokeep           |  ✓   |              |   ✓   |   X   |  X  |            |
 | nano gpt         |  ✓   |      ✓       |   ✓   |   X   |  X  |            |
