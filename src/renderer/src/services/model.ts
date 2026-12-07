@@ -26,6 +26,7 @@ export function useFetchModels({
   isFavorite,
   search,
   sortFav,
+  realtime,
   fetchEnabled = true
 }: {
   output?: Modality
@@ -34,10 +35,20 @@ export function useFetchModels({
   isFavorite?: boolean
   search?: string
   sortFav?: boolean
+  realtime?: boolean
   fetchEnabled?: boolean
 } = {}) {
   return useQuery<ModelResponseSchema, ApiError>({
-    queryKey: [QUERY_KEYS.modelsFetch, output, providerId, hidden, isFavorite, search, sortFav],
+    queryKey: [
+      QUERY_KEYS.modelsFetch,
+      output,
+      providerId,
+      hidden,
+      isFavorite,
+      search,
+      sortFav,
+      realtime
+    ],
     queryFn: async (): Promise<ModelResponseSchema> => {
       // generate search params
       const params = new URLSearchParams()
@@ -58,6 +69,9 @@ export function useFetchModels({
       }
       if (sortFav !== undefined) {
         params.append('sortFav', String(sortFav))
+      }
+      if (realtime !== undefined) {
+        params.append('realtime', String(realtime))
       }
       // query params
       const queryString = params.toString() ? `?${params.toString()}` : ''

@@ -21,7 +21,7 @@ import { matchesSearchTokens } from '../../../common/utils/search.util'
 // handler to get all the list of models available from local database (V2)
 export const getModels: AppRouteHandler<GetModelsRoute> = async (c) => {
   await syncInitialModelCatalog() // in case it's not synced yet, wait for it to finish
-  const { output, providerId, hidden, isFavorite, search, sortFav } = c.req.valid('query')
+  const { output, providerId, hidden, isFavorite, search, sortFav, realtime } = c.req.valid('query')
 
   // get all the providers that are enabled and not hidden
   const enabledProviders = await db.query.providers.findMany({
@@ -59,6 +59,9 @@ export const getModels: AppRouteHandler<GetModelsRoute> = async (c) => {
         ? [desc(model.isFavorite), asc(model.sortOrder), asc(model.name)]
         : [asc(model.sortOrder), asc(model.name)]
   })
+
+  // filter models by realtime capability (defaults to false)
+  modelsList = modelsList.filter((model) => (model.capabilities?.realtime ?? false) === realtime)
 
   // filter models by output modality if requested
   if (output) {
