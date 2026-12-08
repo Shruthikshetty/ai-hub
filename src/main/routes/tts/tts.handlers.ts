@@ -12,6 +12,7 @@ import db from '../../db'
 import { media } from '../../db/schema'
 import { getProviderInstanceTTS } from '../../lib/get-provider-instance'
 import { and, eq } from 'drizzle-orm'
+import { sanitizeTextForTts } from '../../lib/sanitize-text-utils'
 
 // handler to generate speech from text
 export const generateSpeechFromText: AppRouteHandler<GenerateSpeechFromTextRoute> = async (c) => {
@@ -34,10 +35,13 @@ export const generateSpeechFromText: AppRouteHandler<GenerateSpeechFromTextRoute
     )
   }
 
+  // sanitize text for tts
+  const sanitizedText = sanitizeTextForTts(text)
+
   // generate speech
   const { audio } = await generateSpeech({
     model: modelProvider.speech(model.id),
-    text,
+    text: sanitizedText,
     voice: voice
   })
 
