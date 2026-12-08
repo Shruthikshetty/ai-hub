@@ -57,7 +57,7 @@ const ChatPage = () => {
   // this is the options panel state to show the model options
   const [optionsPanelOpen, setOptionsPanelOpen] = useState(false)
   // fetch all my models list
-  const { data: modelData } = useFetchModels({ output: 'text', hidden: false })
+  const { data: modelData } = useFetchModels({ output: 'text', hidden: false, sortFav: true })
   // get the selected conversation
   const selectedConversation = useSelectedConversation((state) => state.conversation)
   // get the query client
