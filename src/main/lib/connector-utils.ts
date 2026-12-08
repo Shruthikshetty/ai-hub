@@ -1,5 +1,5 @@
-import { convertToModelMessages, generateText, isStepCount, ModelMessage } from 'ai'
-import { getProviderInstanceModel } from './get-provider-instance'
+import { convertToModelMessages, generateSpeech, generateText, isStepCount, ModelMessage } from 'ai'
+import { getProviderInstanceModel, getProviderInstanceTTS } from './get-provider-instance'
 import db from '../db'
 import { ConnectorGetSchema, connectors, conversations, messages } from '../db/schema'
 import { asc, count, desc, eq } from 'drizzle-orm'
@@ -12,6 +12,7 @@ import {
   CONNECTOR_ALLOWED_ATTACHMENT_EXTENSIONS,
   EXT_TO_MIME
 } from '../../common/constants/global.constants'
+import { sanitizeTextForTts } from './sanitize-text-utils'
 export { autoStartConnectors } from './startup'
 
 /**
@@ -372,5 +373,68 @@ export const setNewConversationByConnectorName = async (name: string) => {
     return 'New chat created successfully'
   } catch {
     return 'Failed to create new chat retry again'
+  }
+}
+
+/**
+ * take text and convert to speach and return mp3 format
+ */
+export const getSpeachForLatestMessByConnector = async (name: string) => {
+  try {
+    // get the current connector data
+    const connector = await db.query.connectors.findFirst({
+      where: eq(connectors.name, name)
+    })
+
+    // if no connector found
+    if (!connector) {
+      return 'No connector found check your ai hub interface to add one'
+    }
+    const speechOptions = connector.additionalOptions?.speech
+
+    // check if speech is enabled and configured
+    if (!speechOptions?.enabled || !speechOptions.model) {
+      return 'Speech is not enabled for this bot u can enable in ai hub app'
+    }
+    // if no active conversation
+    if (!connector.activeConversationId) {
+      return 'start a conversation with this bot first'
+    }
+    // get the latest message
+    const latestMessage = await db.query.messages.findFirst({
+      where: (message, { eq }) => eq(message.conversationId, connector.activeConversationId!),
+      orderBy: (message, { desc }) => [desc(message.createdAt)]
+    })
+
+    if (!latestMessage) {
+      return 'No message found retry again after sending messages'
+    }
+
+    //get the text from parts
+    const text = latestMessage.parts
+      .map((part) => (part.type === 'text' ? part.text : ''))
+      .join(' ')
+
+    const sanitizedText = sanitizeTextForTts(text)
+
+    if (!sanitizedText) {
+      return 'invalid or empty text retry again after generating response'
+    }
+    // get the provider as per user model
+    const modelProvider = await getProviderInstanceTTS({
+      provider: speechOptions.model.provider
+    })
+
+    // generate speech
+    const { audio } = await generateSpeech({
+      model: modelProvider.speech(speechOptions.model.id),
+      text: sanitizedText,
+      voice: speechOptions.voice
+    })
+
+    // return generated audio file
+    return audio
+  } catch {
+    return 'Failed to generate speech'
   }
 }

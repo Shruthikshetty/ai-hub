@@ -1,6 +1,7 @@
-import { Composer, Context } from 'grammy'
+import { Composer, Context, InputFile } from 'grammy'
 import {
   getInfoConnectorByName,
+  getSpeachForLatestMessByConnector,
   setNewConversationByConnectorName,
   splitMessage,
   truncateText
@@ -13,7 +14,8 @@ export const TELEGRAM_BOT_COMMAND_MENU = [
   { command: 'start', description: 'welcome message' },
   { command: 'help', description: 'Show available commands' },
   { command: 'bot_info', description: 'Show model, provider & token stats' },
-  { command: 'new_chat', description: 'start a fresh chat, by forgetting past messages' }
+  { command: 'new_chat', description: 'start a fresh chat, by forgetting past messages' },
+  { command: 'speak', description: 'convert the latest reply to speech audio' }
 ]
 
 const TOOL_ICONS: Record<string, string> = {
@@ -128,4 +130,24 @@ telegramCommands.command(['bot_info', 'botinfo'], async (ctx) => {
 telegramCommands.command(['new_chat', 'new', 'newchat'], async (ctx) => {
   const message = await setNewConversationByConnectorName('telegram')
   await replyMarkdown(ctx, message)
+})
+
+telegramCommands.command(['speak', 'speech'], async (ctx) => {
+  ctx.replyWithChatAction('upload_voice').catch(() => {})
+
+  // call generate speech function
+  const result = await getSpeachForLatestMessByConnector('telegram')
+  // in case of error
+  if (typeof result === 'string') {
+    await replyMarkdown(ctx, result)
+    return
+  }
+  // send file
+  try {
+    const audioFile = new InputFile(result.uint8Array, `speech.${result.format}`)
+    await ctx.replyWithAudio(audioFile)
+  } catch (err) {
+    console.error('[Telegram] Failed to send speech audio:', err)
+    await ctx.reply('Failed to send audio file.')
+  }
 })
