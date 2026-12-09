@@ -420,10 +420,14 @@ export const getSpeachForLatestMessByConnector = async (name: string) => {
     if (!connector.activeConversationId) {
       return 'start a conversation with this bot first'
     }
-    // get the latest message
+    // get the latest assistant message
     const latestMessage = await db.query.messages.findFirst({
-      where: (message, { eq }) => eq(message.conversationId, connector.activeConversationId!),
-      orderBy: (message, { desc }) => [desc(message.createdAt)]
+      where: (message, { and, eq }) =>
+        and(
+          eq(message.conversationId, connector.activeConversationId!),
+          eq(message.role, 'assistant')
+        ),
+      orderBy: (message, { desc }) => [desc(message.createdAt), desc(message.id)]
     })
 
     if (!latestMessage) {
