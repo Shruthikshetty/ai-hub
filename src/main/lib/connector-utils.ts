@@ -326,6 +326,24 @@ export const getInfoConnectorByName = async (name: string) => {
     `Model id : ${connector.modelId}`
   ]
 
+  // in case conversation is attached  send total tokens and message as well
+  if (connector?.activeConversationId) {
+    // fetch all the message of the conversation
+    const conversationMessages = await db.query.messages.findMany({
+      where: eq(messages.conversationId, connector.activeConversationId)
+    })
+
+    // calculate total tokens from all the messages
+    let totalTokens = 0
+
+    for (const message of conversationMessages) {
+      totalTokens += message.metadata?.tokensPerMessage ?? 0
+    }
+
+    info.push(`Total messages : ${conversationMessages.length}`)
+    info.push(`Total tokens : ${totalTokens}`)
+  }
+
   if (connector.messageLimit) {
     info.push(`Message limit : ${connector.messageLimit}`)
   }
