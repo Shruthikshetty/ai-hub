@@ -13,6 +13,7 @@ import { generateImageProviderBasedOption } from './image-gen-options-per-provid
 import { GoogleProvider } from '@ai-sdk/google'
 import { GroqProvider } from '@ai-sdk/groq'
 import { mcpService } from '../services/mcp/mcp.service'
+import { OpenRouterProvider } from '@openrouter/ai-sdk-provider'
 
 //types
 type ConversationToolsContext = Partial<ConversationsGetSchema> & {
@@ -53,6 +54,12 @@ export const getTools = async (
         break
       case 'vercel':
         tools['search'] = (modelProvider as any).tools.perplexitySearch({ maxResults: 3 }) as any
+        break
+      case 'openrouter':
+        tools['search'] = (modelProvider as OpenRouterProvider).tools.webSearch({
+          maxResults: 5,
+          engine: 'auto'
+        }) as any
         break
       default:
         break
