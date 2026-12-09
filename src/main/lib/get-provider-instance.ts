@@ -57,6 +57,8 @@ export async function getProviderInstanceModel({
       const openrouterInstance = createOpenRouter({
         apiKey
       })
+      // assign imageModel to image such that our handlers are not disturbed
+      Object.assign(openrouterInstance, { image: openrouterInstance.imageModel })
       return openrouterInstance
     }
     case 'google': {

@@ -13,7 +13,7 @@ This document tracks the capabilities of various AI providers integrated into th
 | :--------------- | :--: | :----------: | :---: | :---: | :-: | :--------: |
 | Open AI          |  ✓   |      ✓       |   ✓   |   X   |  ✓  |     ✓      |
 | Ollama           |  ✓   |      ✓       |   X   |   X   |  X  |     X      |
-| Open Router      |  ✓   |      ✓       |   X   |   X   |  X  |     X      |
+| Open Router      |  ✓   |      ✓       |   ✓   |   X   |  X  |     ✓      |
 | Google AI Studio |  ✓   |      ✓       |       |   X   |     |            |
 | Google Vertex AI |  ✓   |      ✓       |   ✓   |   X   |  ✓  |     ✓      |
 | AI Gateway       |  ✓   |      ✓       |   ✓   |       |     |            |
