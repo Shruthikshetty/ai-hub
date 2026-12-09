@@ -21,7 +21,7 @@ import { matchesSearchTokens } from '../../../common/utils/search.util'
 // handler to get all the list of models available from local database (V2)
 export const getModels: AppRouteHandler<GetModelsRoute> = async (c) => {
   await syncInitialModelCatalog() // in case it's not synced yet, wait for it to finish
-  const { output, providerId, hidden, isFavorite, search, sortFav } = c.req.valid('query')
+  const { output, providerId, hidden, isFavorite, search, sortFav, realtime } = c.req.valid('query')
 
   // get all the providers that are enabled and not hidden
   const enabledProviders = await db.query.providers.findMany({
@@ -46,7 +46,7 @@ export const getModels: AppRouteHandler<GetModelsRoute> = async (c) => {
   }
 
   // fetch models from enabled providers, omitting deprecated models
-  let modelsList = await db.query.models.findMany({
+  const modelsList = await db.query.models.findMany({
     where: (model, { inArray, eq, and }) =>
       and(
         inArray(model.providerId, targetProviders),
@@ -60,23 +60,28 @@ export const getModels: AppRouteHandler<GetModelsRoute> = async (c) => {
         : [asc(model.sortOrder), asc(model.name)]
   })
 
-  // filter models by output modality if requested
-  if (output) {
-    modelsList = modelsList.filter((model) => (model.outputs ?? []).includes(output))
-  }
+  const trimmedSearch = search?.trim()
+  const filteredModels: typeof modelsList = []
 
-  // filter models by search query (name, id, or provider) if requested
-  if (search?.trim()) {
-    modelsList = modelsList.filter((model) =>
-      matchesSearchTokens(search, [model.name, model.id, model.providerId])
-    )
+  // filter models by realtime capability, output modality, and search query in a single pass
+  for (const model of modelsList) {
+    if (realtime !== undefined && (model.capabilities?.realtime ?? false) !== realtime) continue
+    if (output && !(model.outputs ?? []).includes(output)) continue
+    if (
+      trimmedSearch &&
+      !matchesSearchTokens(trimmedSearch, [model.name, model.id, model.providerId])
+    ) {
+      continue
+    }
+    // push if all the conditions are met
+    filteredModels.push(model)
   }
 
   // send response
   return c.json(
     {
       success: true,
-      data: modelsList
+      data: filteredModels
     },
     HTTP_STATUS_CODES.OK
   )

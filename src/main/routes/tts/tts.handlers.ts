@@ -12,11 +12,24 @@ import db from '../../db'
 import { media } from '../../db/schema'
 import { getProviderInstanceTTS } from '../../lib/get-provider-instance'
 import { and, eq } from 'drizzle-orm'
+import { sanitizeTextForTts } from '../../lib/sanitize-text-utils'
 
 // handler to generate speech from text
 export const generateSpeechFromText: AppRouteHandler<GenerateSpeechFromTextRoute> = async (c) => {
   // get text, optional chatId and optional messageId from body
   const { text, chatId, messageId, model, voice } = c.req.valid('json')
+
+  // sanitize text for tts
+  const sanitizedText = sanitizeTextForTts(text)
+  if (!sanitizedText) {
+    return c.json(
+      {
+        message: 'Text contains no speakable content',
+        success: false
+      },
+      HTTP_STATUS_CODES.BAD_REQUEST
+    )
+  }
 
   // get the provider as per user model
   const modelProvider = await getProviderInstanceTTS({
@@ -37,7 +50,7 @@ export const generateSpeechFromText: AppRouteHandler<GenerateSpeechFromTextRoute
   // generate speech
   const { audio } = await generateSpeech({
     model: modelProvider.speech(model.id),
-    text,
+    text: sanitizedText,
     voice: voice
   })
 

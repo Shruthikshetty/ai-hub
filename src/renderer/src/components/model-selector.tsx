@@ -47,7 +47,7 @@ function AppModelSelector({
     error,
     isSuccess,
     isLoading: modelsLoading
-  } = useFetchModels({ output, hidden: false })
+  } = useFetchModels({ output, hidden: false, sortFav: true })
   // fetch all the provider list
   const { data: providersData, isLoading: providersLoading } = useFetchProviders()
   // get the loading state of both

@@ -51,7 +51,7 @@ function CatalogTab() {
   const { data } = useFetchModels({
     output: filters.output === 'all' ? undefined : filters.output,
     providerId: filters.provider === 'all' ? undefined : filters.provider,
-    hidden: filters.isHidden ? true : undefined,
+    hidden: filters.isHidden ? false : undefined,
     isFavorite: filters.isFavorite ? true : undefined,
     search: searchQuery,
     sortFav: false

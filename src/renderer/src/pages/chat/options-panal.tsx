@@ -46,7 +46,7 @@ const ChatOptionsPanel = ({
   const { mutate: updateConversationById } = useUpdateConversationById()
   // subscribe to the currently selected chat model
   const selectedModel = useSelectedModel((state) => state.models['chat'] ?? null)
-  const { data: ttsModelsData } = useFetchModels({ output: 'audio', hidden: false })
+  const { data: ttsModelsData } = useFetchModels({ output: 'audio', hidden: false, sortFav: true })
   const reasoningConfig = selectedModel?.capabilities?.reasoning
   const reasoningOptions = useMemo(() => {
     if (!reasoningConfig?.supported || reasoningConfig.type === 'fixed') return []

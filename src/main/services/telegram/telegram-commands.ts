@@ -1,10 +1,13 @@
-import { Composer, Context } from 'grammy'
+import { Composer, Context, InlineKeyboard, InputFile } from 'grammy'
 import {
   getInfoConnectorByName,
+  getSpeachForLatestMessByConnector,
+  setConnectorModelByPageIndex,
   setNewConversationByConnectorName,
   splitMessage,
   truncateText
 } from '../../lib/connector-utils'
+import { buildModelsPage, buildProvidersPage, escapeHtml, MODELS_PAGE_SIZE } from './telegram-utils'
 
 // constants --------------
 
@@ -13,7 +16,9 @@ export const TELEGRAM_BOT_COMMAND_MENU = [
   { command: 'start', description: 'welcome message' },
   { command: 'help', description: 'Show available commands' },
   { command: 'bot_info', description: 'Show model, provider & token stats' },
-  { command: 'new_chat', description: 'start a fresh chat, by forgetting past messages' }
+  { command: 'new_chat', description: 'start a fresh chat, by forgetting past messages' },
+  { command: 'speak', description: 'convert the latest reply to speech audio' },
+  { command: 'models', description: 'switch the active AI model' }
 ]
 
 const TOOL_ICONS: Record<string, string> = {
@@ -37,11 +42,6 @@ const helpMessage = [
 export const telegramCommands = new Composer()
 
 // utils --------
-
-// strip html tags
-export function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
 
 export async function replyHtml(ctx: Context, text: string) {
   try {
@@ -128,4 +128,138 @@ telegramCommands.command(['bot_info', 'botinfo'], async (ctx) => {
 telegramCommands.command(['new_chat', 'new', 'newchat'], async (ctx) => {
   const message = await setNewConversationByConnectorName('telegram')
   await replyMarkdown(ctx, message)
+})
+
+telegramCommands.command(['speak', 'speech'], async (ctx) => {
+  ctx.replyWithChatAction('upload_voice').catch(() => {})
+
+  // call generate speech function
+  const result = await getSpeachForLatestMessByConnector('telegram')
+  // in case of error
+  if (typeof result === 'string') {
+    await replyMarkdown(ctx, result)
+    return
+  }
+  // send file
+  try {
+    const audioFile = new InputFile(result.uint8Array, `speech.${result.format}`)
+    await ctx.replyWithAudio(audioFile)
+  } catch (err) {
+    console.error('[Telegram] Failed to send speech audio:', err)
+    await ctx.reply('Failed to send audio file.')
+  }
+})
+
+// Show page 1 of enabled providers when user runs /models or /model
+telegramCommands.command(['models', 'model'], async (ctx) => {
+  const result = await buildProvidersPage(1)
+  // in case error reply with error text
+  if (result.error) {
+    await replyMarkdown(ctx, result.error)
+    return
+  }
+  // else reply with keyboard markdown
+  await ctx.reply(result.text!, {
+    parse_mode: 'HTML',
+    reply_markup: result.keyboard
+  })
+})
+
+// Handle provider list pagination ("m_provs:2") or Back to Providers button ("m_provs")
+telegramCommands.callbackQuery(/^m_provs(?::(\d+))?$/, async (ctx) => {
+  await ctx.answerCallbackQuery()
+  // get the page
+  const page = ctx.match[1] ? Number(ctx.match[1]) : 1
+  // get the new page data
+  const result = await buildProvidersPage(page)
+  // in case error
+  if (result.error) {
+    await ctx.editMessageText(result.error).catch(() => {})
+    return
+  }
+  // else edit the current message
+  await ctx
+    .editMessageText(result.text!, {
+      parse_mode: 'HTML',
+      reply_markup: result.keyboard
+    })
+    .catch(() => {})
+})
+
+// Handle selecting a provider ("m_prov:openai") -> show page 1 of its models
+telegramCommands.callbackQuery(/^m_prov:(.+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery()
+  // get the provider id
+  const providerId = ctx.match[1]
+  // get the models for the provider
+  const result = await buildModelsPage(providerId, 1)
+  // in case of error attach back to providers keyboard
+  if (result.error) {
+    await ctx
+      .editMessageText(result.error, {
+        reply_markup: new InlineKeyboard().text('⬅️ Providers', 'm_provs')
+      })
+      .catch(() => {})
+    return
+  }
+  // else edit current message with new keyboard for models
+  await ctx
+    .editMessageText(result.text!, {
+      parse_mode: 'HTML',
+      reply_markup: result.keyboard
+    })
+    .catch(() => {})
+})
+
+// Handle model list pagination ("m_page:openai:1")
+telegramCommands.callbackQuery(/^m_page:([^:]+):(\d+)$/, async (ctx) => {
+  await ctx.answerCallbackQuery()
+  // get the provider id and page
+  const providerId = ctx.match[1]
+  const page = Number(ctx.match[2])
+  // fetch new list
+  const result = await buildModelsPage(providerId, page)
+  if (result.error) {
+    await ctx.editMessageText(result.error).catch(() => {})
+    return
+  }
+  // update the message
+  await ctx
+    .editMessageText(result.text!, {
+      parse_mode: 'HTML',
+      reply_markup: result.keyboard
+    })
+    .catch(() => {})
+})
+
+// Handle picking a model ("m_pick:openai:1:2") -> switch connector & active conversation
+telegramCommands.callbackQuery(/^m_pick:([^:]+):(\d+):(\d+)$/, async (ctx) => {
+  // get the provider id , page , index
+  const providerId = ctx.match[1]
+  const page = Number(ctx.match[2])
+  const index = Number(ctx.match[3])
+
+  // set the new model
+  const selected = await setConnectorModelByPageIndex(
+    'telegram',
+    providerId,
+    page,
+    index,
+    MODELS_PAGE_SIZE
+  )
+
+  // in case of error reply with error message
+  if (typeof selected === 'string') {
+    await ctx.answerCallbackQuery(selected)
+    return
+  }
+
+  // else send success message with new model name
+  await ctx.answerCallbackQuery(`Switched to ${selected.name}`)
+  await ctx
+    .editMessageText(
+      `✅ Switched model to <b>${escapeHtml(selected.name)}</b> (<code>${escapeHtml(selected.providerId)}</code>)`,
+      { parse_mode: 'HTML' }
+    )
+    .catch(() => {})
 })

@@ -77,7 +77,7 @@ const ConnectorCard = ({
 
   // fetch the providers list for search tool
   const { data: providers } = useFetchProviders()
-  const { data: ttsModelsData } = useFetchModels({ output: 'audio', hidden: false })
+  const { data: ttsModelsData } = useFetchModels({ output: 'audio', hidden: false, sortFav: true })
   // filter out the options for search which are enabled by user
   const searchProvidersOptions = useMemo(() => {
     if (!providers?.data) return []

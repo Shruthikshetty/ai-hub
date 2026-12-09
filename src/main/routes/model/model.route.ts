@@ -71,6 +71,19 @@ export const getModels = createRoute({
             description: 'Sort favorite models first (defaults to true)'
           },
           example: true
+        }),
+      realtime: z
+        .union([z.boolean(), z.enum(['true', 'false'])])
+        .optional()
+        .transform((val) => (val === undefined ? undefined : val === true || val === 'true'))
+        .openapi({
+          param: {
+            name: 'realtime',
+            in: 'query',
+            required: false,
+            description: 'Filter by realtime capability (omit to fetch all models)'
+          },
+          example: false
         })
     })
   },
