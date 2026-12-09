@@ -14,6 +14,8 @@ import { GoogleProvider } from '@ai-sdk/google'
 import { GroqProvider } from '@ai-sdk/groq'
 import { mcpService } from '../services/mcp/mcp.service'
 import { OpenRouterProvider } from '@openrouter/ai-sdk-provider'
+import { AnthropicProvider } from '@ai-sdk/anthropic'
+import { MistralProvider } from '@ai-sdk/mistral'
 
 //types
 type ConversationToolsContext = Partial<ConversationsGetSchema> & {
@@ -60,6 +62,12 @@ export const getTools = async (
           maxResults: 5,
           engine: 'auto'
         }) as any
+        break
+      case 'anthropic':
+        tools['search'] = (modelProvider as AnthropicProvider).tools.webSearch_20250305({}) as any
+        break
+      case 'mistral':
+        tools['search'] = (modelProvider as MistralProvider).tools.webSearch({}) as any
         break
       default:
         break

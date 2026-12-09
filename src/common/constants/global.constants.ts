@@ -330,7 +330,9 @@ export const PROVIDERS_WITH_SEARCH_TOOL = new Set([
   'google-vertex',
   'groq',
   'vercel',
-  'openrouter'
+  'openrouter',
+  'anthropic',
+  'mistral'
 ])
 
 // Allowed file extensions for connector attachments (images, text files, PDFs)
