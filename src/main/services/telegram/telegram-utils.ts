@@ -1,10 +1,19 @@
-import { Context } from 'grammy'
+import { Context, InlineKeyboard } from 'grammy'
 import path from 'node:path'
 import axios, { AxiosError } from 'axios'
 import { saveFile } from '../../lib/file-storage'
 import { FILE_STORAGE_CATEGORY } from '../../../common/constants/global.constants'
 import { MessagePartsType } from '../../../common/schemas/messages.schema'
-import { isAllowedBotAttachment, resolveBotAttachmentMimeType } from '../../lib/connector-utils'
+import {
+  getEnabledProvidersForConnector,
+  getPaginatedModelsForConnector,
+  isAllowedBotAttachment,
+  resolveBotAttachmentMimeType
+} from '../../lib/connector-utils'
+
+// constants --------------
+export const PROVIDERS_PAGE_SIZE = 6
+export const MODELS_PAGE_SIZE = 5
 
 // types
 export interface DownloadTelegramAttachmentResult {
@@ -12,6 +21,10 @@ export interface DownloadTelegramAttachmentResult {
   ignoredNotice?: string
   error?: string
 }
+
+export type TelegramPageResult =
+  | { error: string; text?: never; keyboard?: never }
+  | { error?: never; text: string; keyboard: InlineKeyboard }
 
 /**
  * Downloads and saves incoming Telegram media (photo or allowed document)
@@ -116,4 +129,105 @@ export async function downloadTelegramAttachment(
         '⚠️ Failed to download the attachment from Telegram (files must be under 20MB). Please try again.'
     }
   }
+}
+
+/*
+ * sanitize text to be rendered in telegram html
+ */
+export function escapeHtml(text: string): string {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+}
+
+/**
+ * Builds a paginated Telegram inline keyboard message for selecting an enabled AI provider.
+ */
+export async function buildProvidersPage(page = 1): Promise<TelegramPageResult> {
+  // get the provider data by page
+  const data = await getEnabledProvidersForConnector('telegram', page, PROVIDERS_PAGE_SIZE)
+  // in case of error we show error
+  if (typeof data === 'string') {
+    return { error: data }
+  }
+
+  // in case no providers found
+  if (data.providers.length === 0) {
+    return { error: 'No enabled providers found. Enable a provider in AI Hub first.' }
+  }
+
+  // generate inline keyboard
+  const keyboard = new InlineKeyboard()
+
+  data.providers.forEach((p, index) => {
+    // currently enabled provider
+    const isActive = p.provider === data.activeProvider
+    const label = `${isActive ? '✅ ' : ''}${p.name || p.provider}`
+    //m_prov is the key we try to mach in the query
+    keyboard.text(label, `m_prov:${p.provider}`)
+    if (index % 2 === 1) {
+      keyboard.row()
+    }
+  })
+
+  // if the number of providers is odd, add a row
+  if (data.providers.length % 2 === 1) {
+    keyboard.row()
+  }
+
+  // in case page is greater than 1
+  if (data.page > 1) {
+    keyboard.text('⬅️ Prev', `m_provs:${data.page - 1}`)
+  }
+  // if more pages exist
+  if (data.page < data.totalPages) {
+    keyboard.text('View more ➡️', `m_provs:${data.page + 1}`)
+  }
+
+  // return text and keyboard
+  return {
+    text: `<b>🔌 Select a Provider</b> (Page ${data.page}/${data.totalPages} • ${data.totalCount} total)`,
+    keyboard
+  }
+}
+
+/**
+ * Builds a paginated Telegram inline keyboard message for selecting a model within a provider.
+ */
+export async function buildModelsPage(providerId: string, page = 1): Promise<TelegramPageResult> {
+  // get the list of models
+  const data = await getPaginatedModelsForConnector('telegram', providerId, page, MODELS_PAGE_SIZE)
+  if (typeof data === 'string') {
+    return { error: data }
+  }
+
+  // in case no models found
+  if (data.models.length === 0) {
+    return { error: `No text models found for ${providerId}.` }
+  }
+
+  // generate inline keyboard
+  const keyboard = new InlineKeyboard()
+  data.models.forEach((m, index) => {
+    // active model
+    const isActive = m.id === data.activeModelId && m.providerId === data.activeProvider
+    const prefix = isActive ? '✅ ' : m.isFavorite ? '⭐ ' : ''
+    keyboard.text(`${prefix}${m.name}`, `m_pick:${providerId}:${data.page}:${index}`).row() // sending the page and index
+  })
+
+  // generate the navigation buttons
+  if (data.page > 1) {
+    keyboard.text('⬅️ Prev', `m_page:${providerId}:${data.page - 1}`)
+  }
+  if (data.page < data.totalPages) {
+    keyboard.text('View more ➡️', `m_page:${providerId}:${data.page + 1}`)
+  }
+  if (data.page > 1 || data.page < data.totalPages) {
+    keyboard.row()
+  }
+
+  // back to providers button
+  keyboard.text('⬅️ Providers', 'm_provs')
+
+  const text = `<b>🤖 ${escapeHtml(providerId)} Models</b> (Page ${data.page}/${data.totalPages} • ${data.totalCount} total)`
+  // return text and keyboard
+  return { text, keyboard }
 }
