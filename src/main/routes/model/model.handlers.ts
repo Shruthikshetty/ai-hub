@@ -65,7 +65,7 @@ export const getModels: AppRouteHandler<GetModelsRoute> = async (c) => {
 
   // filter models by realtime capability, output modality, and search query in a single pass
   for (const model of modelsList) {
-    if ((model.capabilities?.realtime ?? false) !== realtime) continue
+    if (realtime !== undefined && (model.capabilities?.realtime ?? false) !== realtime) continue
     if (output && !(model.outputs ?? []).includes(output)) continue
     if (
       trimmedSearch &&

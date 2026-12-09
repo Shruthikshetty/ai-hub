@@ -75,13 +75,13 @@ export const getModels = createRoute({
       realtime: z
         .union([z.boolean(), z.enum(['true', 'false'])])
         .optional()
-        .transform((val) => (val === undefined ? false : val === true || val === 'true'))
+        .transform((val) => (val === undefined ? undefined : val === true || val === 'true'))
         .openapi({
           param: {
             name: 'realtime',
             in: 'query',
             required: false,
-            description: 'Filter by realtime capability (defaults to false)'
+            description: 'Filter by realtime capability (omit to fetch all models)'
           },
           example: false
         })

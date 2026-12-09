@@ -19,6 +19,18 @@ export const generateSpeechFromText: AppRouteHandler<GenerateSpeechFromTextRoute
   // get text, optional chatId and optional messageId from body
   const { text, chatId, messageId, model, voice } = c.req.valid('json')
 
+  // sanitize text for tts
+  const sanitizedText = sanitizeTextForTts(text)
+  if (!sanitizedText) {
+    return c.json(
+      {
+        message: 'Text contains no speakable content',
+        success: false
+      },
+      HTTP_STATUS_CODES.BAD_REQUEST
+    )
+  }
+
   // get the provider as per user model
   const modelProvider = await getProviderInstanceTTS({
     provider: model.providerId
@@ -34,9 +46,6 @@ export const generateSpeechFromText: AppRouteHandler<GenerateSpeechFromTextRoute
       HTTP_STATUS_CODES.BAD_REQUEST
     )
   }
-
-  // sanitize text for tts
-  const sanitizedText = sanitizeTextForTts(text)
 
   // generate speech
   const { audio } = await generateSpeech({
