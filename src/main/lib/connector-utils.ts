@@ -191,7 +191,7 @@ export async function getConnectorChatContext({
       ? (
           await db.query.messages.findMany({
             where: eq(messages.conversationId, conversationId),
-            orderBy: [desc(messages.createdAt)],
+            orderBy: [desc(messages.createdAt), desc(messages.id)],
             limit: connector.messageLimit + 1 // +1 includes the current user prompt that was just inserted along with N previous messages
           })
         ).reverse()
@@ -330,7 +330,8 @@ export const getInfoConnectorByName = async (name: string) => {
   if (connector?.activeConversationId) {
     // fetch all the message of the conversation
     const conversationMessages = await db.query.messages.findMany({
-      where: eq(messages.conversationId, connector.activeConversationId)
+      where: eq(messages.conversationId, connector.activeConversationId),
+      orderBy: [desc(messages.createdAt), desc(messages.id)]
     })
 
     // calculate total tokens from all the messages
@@ -342,6 +343,7 @@ export const getInfoConnectorByName = async (name: string) => {
 
     info.push(`Total messages : ${conversationMessages.length}`)
     info.push(`Total tokens : ${totalTokens}`)
+    info.push(`Context used : ${conversationMessages[0]?.metadata?.tokensPerMessage ?? 0}`)
   }
 
   if (connector.messageLimit) {
