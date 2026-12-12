@@ -278,6 +278,12 @@ export async function getProviderInstanceTTS({ provider }: { provider: string })
       })
       return elevenlabsInstance
     }
+    case 'xai': {
+      const xaiInstance = createXai({
+        apiKey
+      })
+      return xaiInstance
+    }
     case 'custom': {
       const baseURL = normalizeProviderUrl(
         providerDetails?.serverUrl || 'http://localhost:8080',
@@ -291,6 +297,16 @@ export async function getProviderInstanceTTS({ provider }: { provider: string })
 
       return customInstance
     }
+    case 'openrouter': {
+      const openrouterInstance = createOpenAI({
+        name: 'openrouter',
+        baseURL: 'https://openrouter.ai/api/v1',
+        apiKey
+      })
+
+      return openrouterInstance
+    }
+
     case 'openai': // fall back as default
     default: {
       const openaiInstance = createOpenAI({
