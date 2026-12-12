@@ -323,16 +323,22 @@ export const MEDIA_TYPE = ['image', 'video', 'tts'] as const
 
 export const MEDIA_REQUEST_TYPES = [...MEDIA_TYPE, 'all'] as const
 
-export const PROVIDERS_WITH_SEARCH_TOOL = new Set([
+// Provider-executed search tools that only work with models provided by them
+export const SELF_ONLY_SEARCH_PROVIDERS = new Set([
   'openai',
   'xai',
   'google',
   'google-vertex',
   'groq',
-  'vercel',
-  'openrouter',
-  'anthropic',
-  'mistral'
+  'vercel'
+] as const)
+
+// works with all the providers (this also container search tool listing eg brave , exa )
+export const UNIVERSAL_SEARCH_PROVIDERS = new Set(['nano-gpt', 'brave', 'exa'] as const)
+
+export const PROVIDERS_WITH_SEARCH_TOOL = new Set<string>([
+  ...SELF_ONLY_SEARCH_PROVIDERS,
+  ...UNIVERSAL_SEARCH_PROVIDERS
 ])
 
 // Allowed file extensions for connector attachments (images, text files, PDFs)

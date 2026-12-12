@@ -13,13 +13,13 @@ This document tracks the capabilities of various AI providers integrated into th
 | :--------------- | :--: | :----------: | :---: | :---: | :-: | :--------: |
 | Open AI          |  ✓   |      ✓       |   ✓   |   X   |  ✓  |     ✓      |
 | Ollama           |  ✓   |      ✓       |   X   |   X   |  X  |     X      |
-| Open Router      |  ✓   |      ✓       |   ✓   |   X   |  X  |     ✓      |
+| Open Router      |  ✓   |      ✓       |   ✓   |   X   |  ✓  |     ✓      |
 | Google AI Studio |  ✓   |      ✓       |       |   X   |     |            |
 | Google Vertex AI |  ✓   |      ✓       |   ✓   |   X   |  ✓  |     ✓      |
 | AI Gateway       |  ✓   |      ✓       |   ✓   |       |     |            |
 | Groq             |  ✓   |      ✓       |   X   |   X   |     |     !      |
 | Hugging Face     |  ✓   |              |       |       |     |            |
-| xAI              |  ✓   |      ✓       |   ✓   |   ✓   |  X  |     ✓      |
+| xAI              |  ✓   |      ✓       |   ✓   |   ✓   |  ✓  |     ✓      |
 | Together AI      |      |              |       |       |     |            |
 | Fireworks AI     |  ✓   |      ✓       |   X   |   X   |  X  |            |
 | LM Studio        |  ✓   |              |       |       |     |            |
