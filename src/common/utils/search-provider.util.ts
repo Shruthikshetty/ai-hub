@@ -100,3 +100,16 @@ export function getAvailableSearchProviders({
   // return the options
   return options
 }
+
+/**
+ * Checks if a search provider is compatible with the active model provider.
+ */
+export function isSearchProviderCompatible(
+  searchProvider: string,
+  activeModelProvider?: string | null
+): boolean {
+  return (
+    universalProviders.has(searchProvider) ||
+    (selfOnlyProviders.has(searchProvider) && activeModelProvider === searchProvider)
+  )
+}

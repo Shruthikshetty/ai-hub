@@ -36,8 +36,10 @@ export function createExternalSearchTool(
   adaptor: SearchAdapter,
   defaultMaxResults = DEFAULT_MAX_SEARCH_RESULTS
 ): Tool<{ query: string }, SearchResult[] | string> {
+  const today = new Date().toISOString().split('T')[0]
+
   return tool({
-    description: 'Search the web for up-to-date information on a query.',
+    description: `Search the web for up-to-date information (today is ${today}). Use targeted queries and avoid duplicate searches once facts are verified. Do not cross more than 5 searches; if info is not found, ask the user for more clarity.`,
     inputSchema: z.object({
       query: z.string().min(1).describe('The search query')
     }),

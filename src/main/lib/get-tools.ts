@@ -16,8 +16,16 @@ import { mcpService } from '../services/mcp/mcp.service'
 import { OpenRouterProvider } from '@openrouter/ai-sdk-provider'
 import { AnthropicProvider } from '@ai-sdk/anthropic'
 import { MistralProvider } from '@ai-sdk/mistral'
+import { isSearchProviderCompatible } from '../../common/utils/search-provider.util'
+import { createExternalSearchTool, SearchAdapter } from './create-search-tools'
+import { nanoGptSearchAdapter } from './search.adapter'
 
-//types
+// constants ----------------------
+const EXTERNAL_SEARCH_ADAPTERS: Record<string, SearchAdapter> = {
+  'nano-gpt': nanoGptSearchAdapter
+}
+
+// types ------------------------------
 type ConversationToolsContext = Partial<ConversationsGetSchema> & {
   tools: ConversationsGetSchema['tools']
 }
@@ -26,51 +34,65 @@ type ConversationToolsContext = Partial<ConversationsGetSchema> & {
  * Generate tools as per the provider
  */
 export const getTools = async (
-  conversation: ConversationToolsContext
+  conversation: ConversationToolsContext,
+  activeModelProvider?: string // to handle when user changes model and if convo is not in sync
 ): Promise<ToolSet | undefined> => {
   const tools: Record<string, Tool<any, any>> = {}
   // check for search tool
   if (conversation.tools?.search?.enabled) {
     const provider = conversation.tools.search.provider
+    const modelProviderId = activeModelProvider ?? conversation.provider
 
-    if (!provider) return undefined
-    // get the provider instance
-    const modelProvider = await getProviderInstanceModel({
-      provider
-    })
+    // guard against invalid provider or incompatible provider
+    if (provider && isSearchProviderCompatible(provider, modelProviderId)) {
+      const externalAdapter = EXTERNAL_SEARCH_ADAPTERS[provider]
 
-    /** @TODO to implement others */
-    switch (provider as ModelProviderType) {
-      case 'openai':
-        tools['search'] = (modelProvider as OpenAIProvider).tools.webSearch() as any
-        break
-      case 'xai':
-        tools['search'] = (modelProvider as XaiProvider).tools.webSearch() as any
-        break
-      case 'google':
-      case 'google-vertex':
-        tools['search'] = (modelProvider as GoogleProvider).tools.googleSearch({}) as any
-        break
-      case 'groq':
-        tools['search'] = (modelProvider as GroqProvider).tools.browserSearch({}) as any
-        break
-      case 'vercel':
-        tools['search'] = (modelProvider as any).tools.perplexitySearch({ maxResults: 3 }) as any
-        break
-      case 'openrouter':
-        tools['search'] = (modelProvider as OpenRouterProvider).tools.webSearch({
-          maxResults: 5,
-          engine: 'auto'
-        }) as any
-        break
-      case 'anthropic':
-        tools['search'] = (modelProvider as AnthropicProvider).tools.webSearch_20250305({}) as any
-        break
-      case 'mistral':
-        tools['search'] = (modelProvider as MistralProvider).tools.webSearch({}) as any
-        break
-      default:
-        break
+      if (externalAdapter) {
+        tools['search'] = createExternalSearchTool(externalAdapter)
+      } else {
+        // get the provider instance for native provider-executed search tools
+        const modelProvider = await getProviderInstanceModel({
+          provider
+        })
+
+        /** @TODO to implement others */
+        switch (provider as ModelProviderType) {
+          case 'openai':
+            tools['search'] = (modelProvider as OpenAIProvider).tools.webSearch() as any
+            break
+          case 'xai':
+            tools['search'] = (modelProvider as XaiProvider).tools.webSearch() as any
+            break
+          case 'google':
+          case 'google-vertex':
+            tools['search'] = (modelProvider as GoogleProvider).tools.googleSearch({}) as any
+            break
+          case 'groq':
+            tools['search'] = (modelProvider as GroqProvider).tools.browserSearch({}) as any
+            break
+          case 'vercel':
+            tools['search'] = (modelProvider as any).tools.perplexitySearch({
+              maxResults: 3
+            }) as any
+            break
+          case 'openrouter':
+            tools['search'] = (modelProvider as OpenRouterProvider).tools.webSearch({
+              maxResults: 5,
+              engine: 'auto'
+            }) as any
+            break
+          case 'anthropic':
+            tools['search'] = (modelProvider as AnthropicProvider).tools.webSearch_20250305(
+              {}
+            ) as any
+            break
+          case 'mistral':
+            tools['search'] = (modelProvider as MistralProvider).tools.webSearch({}) as any
+            break
+          default:
+            break
+        }
+      }
     }
   }
 
@@ -106,56 +128,58 @@ export const getTools = async (
     const provider = conversation.tools.imageGeneration?.provider
     const model = conversation.tools.imageGeneration?.modelId
 
-    if (!provider || !model) return undefined
-    // get the provider instance
-    const modelProvider: any = await getProviderInstanceModel({
-      provider
-    })
+    // only add this tool if provider and model are present prevents returning undefined
+    if (provider && model) {
+      // get the provider instance
+      const modelProvider: any = await getProviderInstanceModel({
+        provider
+      })
 
-    // define the tool for image generation
-    tools['img_gen'] = tool({
-      description: 'Generate an image from a prompt',
-      inputSchema: z.object({ prompt: z.string() }),
-      execute: async ({ prompt }) => {
-        try {
-          const { image } = await generateImage({
-            model: modelProvider.image(model),
-            prompt,
-            providerOptions: generateImageProviderBasedOption({ provider, quality: undefined })
-          })
-
-          // store the image in file and get the url
-          const { mediaUrl, relativePath } = await saveFile({
-            category: 'img-gen',
-            base64: image.base64,
-            extension: 'png'
-          })
-
-          //Store to db — if this fails, clean up the saved file to avoid orphans
+      // define the tool for image generation
+      tools['img_gen'] = tool({
+        description: 'Generate an image from a prompt',
+        inputSchema: z.object({ prompt: z.string() }),
+        execute: async ({ prompt }) => {
           try {
-            await db.insert(media).values({
+            const { image } = await generateImage({
+              model: modelProvider.image(model),
+              prompt,
+              providerOptions: generateImageProviderBasedOption({ provider, quality: undefined })
+            })
+
+            // store the image in file and get the url
+            const { mediaUrl, relativePath } = await saveFile({
+              category: 'img-gen',
+              base64: image.base64,
+              extension: 'png'
+            })
+
+            //Store to db — if this fails, clean up the saved file to avoid orphans
+            try {
+              await db.insert(media).values({
+                mediaUrl: mediaUrl,
+                relativePath: relativePath,
+                type: 'image',
+                prompt: prompt,
+                modelId: model,
+                provider: provider
+              })
+            } catch (err) {
+              deleteMediaFile(relativePath)
+              throw err
+            }
+
+            return {
               mediaUrl: mediaUrl,
               relativePath: relativePath,
-              type: 'image',
-              prompt: prompt,
-              modelId: model,
-              provider: provider
-            })
-          } catch (err) {
-            deleteMediaFile(relativePath)
-            throw err
+              message: 'Image generated successfully'
+            }
+          } catch {
+            return 'Failed to generate image inform user to try again later or switch models'
           }
-
-          return {
-            mediaUrl: mediaUrl,
-            relativePath: relativePath,
-            message: 'Image generated successfully'
-          }
-        } catch {
-          return 'Failed to generate image inform user to try again later or switch models'
         }
-      }
-    })
+      })
+    }
   }
 
   // Load active tools from MCP persistent pool

@@ -249,12 +249,15 @@ export async function getAiResponseForBotNonStream({
   })
   // get the tools
   const toolList = tools
-    ? await getTools({
-        provider: provider,
-        modelId: modelId,
-        additionalOptions,
-        tools
-      })
+    ? await getTools(
+        {
+          provider: provider,
+          modelId: modelId,
+          additionalOptions,
+          tools
+        },
+        provider
+      )
     : undefined
 
   // generate response

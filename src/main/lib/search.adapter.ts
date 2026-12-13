@@ -1,7 +1,7 @@
 import axios, { AxiosResponse } from 'axios'
 import { decryptText } from '../../common/utils/encryption.util'
 import db from '../db'
-import { SearchResult } from './create-search-tools'
+import { SearchAdapter, SearchResult } from './create-search-tools'
 
 // types ---------------------
 type NanoGptWebSearchRequest = {
@@ -59,7 +59,7 @@ export async function nanoGptSearch({
   signal
 }: {
   query: string
-  maxResults: number
+  maxResults?: number
   signal?: AbortSignal
 }) {
   const providerDetails = await db.query.providers.findFirst({
@@ -124,4 +124,9 @@ export async function nanoGptSearch({
     }
     throw new Error('Something went wrong while searching using nano-gpt.')
   }
+}
+
+export const nanoGptSearchAdapter: SearchAdapter = {
+  id: 'nano-gpt',
+  search: (request, signal) => nanoGptSearch({ ...request, signal })
 }
