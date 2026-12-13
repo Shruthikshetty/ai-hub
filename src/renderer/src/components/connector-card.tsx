@@ -35,9 +35,9 @@ import { FetchAllConnectorResponseSchemaType } from '@common/schemas/connector.s
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion'
 import { handleNumberChangeWithNull } from '@renderer/lib/form.utils'
 import { useFetchProviders } from '@renderer/services/provider'
-import { PROVIDERS_WITH_SEARCH_TOOL } from '@common/constants/global.constants'
 import { useFetchModels } from '@renderer/services/model'
 import AppModelSelector from '@renderer/components/model-selector'
+import { getAvailableSearchProviders } from '@common/utils/search-provider.util'
 
 /**
  * Card that display the connector details and allows to set up connections
@@ -79,16 +79,15 @@ const ConnectorCard = ({
   const { data: providers } = useFetchProviders()
   const { data: ttsModelsData } = useFetchModels({ output: 'audio', hidden: false, sortFav: true })
   // filter out the options for search which are enabled by user
-  const searchProvidersOptions = useMemo(() => {
-    if (!providers?.data) return []
-
-    return providers.data.reduce<string[]>((acc, provider) => {
-      if (provider.enabled && !provider.hide && PROVIDERS_WITH_SEARCH_TOOL.has(provider.provider)) {
-        acc.push(provider.provider)
-      }
-      return acc
-    }, [])
-  }, [providers])
+  const searchProvidersOptions = useMemo(
+    () =>
+      getAvailableSearchProviders({
+        providers: providers?.data,
+        toolIntegrations: [],
+        activeModelProvider: connector.provider
+      }),
+    [providers?.data, connector.provider]
+  )
 
   // for used to take in the connector details
   const form = useForm({
@@ -377,6 +376,12 @@ const ConnectorCard = ({
                     const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
                     return (
                       <Field data-invalid={isInvalid}>
+                        {searchProvidersOptions.length === 0 ? (
+                          <p className="text-xs text-destructive">
+                            ❗Note : Current model provider does not support search. Configure
+                            search tools in setting tab to search with any model
+                          </p>
+                        ) : null}
                         <div className="flex flex-row items-center justify-between">
                           <FieldLabel className="text-sm font-semibold" htmlFor={field.name}>
                             Search
@@ -385,11 +390,18 @@ const ConnectorCard = ({
                             id={field.name}
                             name={field.name}
                             className="shrink-0"
+                            disabled={searchProvidersOptions.length === 0 && !field.state.value}
                             checked={field.state.value}
                             onCheckedChange={(value) => {
                               field.handleChange(value)
                               if (!value) {
                                 form.setFieldValue('tools.search.provider', '')
+                              } else if (searchProvidersOptions.length === 1) {
+                                // auto select if only one option found
+                                form.setFieldValue(
+                                  'tools.search.provider',
+                                  searchProvidersOptions[0].value
+                                )
                               }
                             }}
                           />
@@ -418,8 +430,8 @@ const ConnectorCard = ({
                               </SelectTrigger>
                               <SelectContent>
                                 {searchProvidersOptions.map((provider) => (
-                                  <SelectItem key={provider} value={provider}>
-                                    {provider}
+                                  <SelectItem key={provider.value} value={provider.value}>
+                                    {provider.label}
                                   </SelectItem>
                                 ))}
                               </SelectContent>

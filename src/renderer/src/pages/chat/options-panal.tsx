@@ -1,4 +1,3 @@
-import { PROVIDERS_WITH_SEARCH_TOOL } from '@common/constants/global.constants'
 import { FetchConversationWithMessagesResponseType } from '@common/schemas/conversation.schema'
 import AppModelSelector from '@renderer/components/model-selector'
 import ResizableSidePanel from '@renderer/components/resizable-side-panel'
@@ -28,6 +27,7 @@ import useSelectedModel from '@renderer/state-management/selected-model.store'
 import { useForm } from '@tanstack/react-form'
 import { Save, Trash } from 'lucide-react'
 import { memo, useEffect, useMemo } from 'react'
+import { getAvailableSearchProviders } from '@common/utils/search-provider.util'
 
 /**
  * This panel contains additional options that can be passed to the model
@@ -55,16 +55,15 @@ const ChatOptionsPanel = ({
   // fetch the providers list
   const { data: providers } = useFetchProviders()
   // filter out the options for search which are enabled by user
-  const searchProvidersOptions = useMemo(() => {
-    if (!providers?.data) return []
-
-    return providers.data.reduce<string[]>((acc, provider) => {
-      if (provider.enabled && !provider.hide && PROVIDERS_WITH_SEARCH_TOOL.has(provider.provider)) {
-        acc.push(provider.provider)
-      }
-      return acc
-    }, [])
-  }, [providers])
+  const searchProvidersOptions = useMemo(
+    () =>
+      getAvailableSearchProviders({
+        providers: providers?.data,
+        toolIntegrations: [],
+        activeModelProvider: selectedModel?.providerId
+      }),
+    [providers?.data, selectedModel?.providerId]
+  )
 
   // create a form to update the conversation settings
   const form = useForm({
@@ -260,10 +259,12 @@ const ChatOptionsPanel = ({
                 const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
                 return (
                   <Field data-invalid={isInvalid}>
-                    <p className="text-xs text-muted-foreground">
-                      ❗Note : if your provider or model does not support search tool then it will
-                      not be used (some tools will only support their provider models)
-                    </p>
+                    {searchProvidersOptions.length === 0 ? (
+                      <p className="text-xs text-destructive">
+                        ❗Note : Current model provider does not support search. Configure search
+                        tools in setting tab to search with any model
+                      </p>
+                    ) : null}
                     <div className="flex flex-row justify-between">
                       <FieldLabel
                         className="text-muted-foreground text-sm font-semibold"
@@ -281,6 +282,11 @@ const ChatOptionsPanel = ({
                           // if search is disabled, clear the provider and model
                           if (!value) {
                             form.setFieldValue('tools.search.provider', '')
+                          } else if (searchProvidersOptions.length === 1) {
+                            form.setFieldValue(
+                              'tools.search.provider',
+                              searchProvidersOptions[0].value
+                            )
                           }
                         }}
                       />
@@ -308,8 +314,8 @@ const ChatOptionsPanel = ({
                           </SelectTrigger>
                           <SelectContent>
                             {searchProvidersOptions.map((provider) => (
-                              <SelectItem key={provider} value={provider}>
-                                {provider}
+                              <SelectItem key={provider.value} value={provider.value}>
+                                {provider.label}
                               </SelectItem>
                             ))}
                           </SelectContent>
