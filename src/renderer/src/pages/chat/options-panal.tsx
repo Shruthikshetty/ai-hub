@@ -302,29 +302,47 @@ const ChatOptionsPanel = ({
                 if (!isSearchEnabled) return null
                 return (
                   <form.Field name="tools.search.provider">
-                    {(field) => (
-                      <Field className="flex flex-col gap-1 my-2 animate-in fade-in slide-in-from-top-1">
-                        <Select
-                          onValueChange={(value) => field.handleChange(value)}
-                          value={field.state.value}
-                          disabled={searchProvidersOptions.length === 0}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select a provider" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {searchProvidersOptions.map((provider) => (
-                              <SelectItem key={provider.value} value={provider.value}>
-                                {provider.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        {field.state.meta.isTouched && field.state.meta.errors && (
-                          <FieldError errors={field.state.meta.errors} />
-                        )}
-                      </Field>
-                    )}
+                    {(field) => {
+                      const isProviderUnsupported =
+                        Boolean(field.state.value) &&
+                        !searchProvidersOptions.some((option) => option.value === field.state.value)
+
+                      return (
+                        <Field className="flex flex-col gap-1 my-2 animate-in fade-in slide-in-from-top-1">
+                          <Select
+                            onValueChange={(value) => field.handleChange(value)}
+                            value={isProviderUnsupported ? '' : field.state.value}
+                            disabled={searchProvidersOptions.length === 0}
+                          >
+                            <SelectTrigger>
+                              <SelectValue
+                                placeholder={
+                                  isProviderUnsupported
+                                    ? `${field.state.value} (unsupported)`
+                                    : 'Select a provider'
+                                }
+                              />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {searchProvidersOptions.map((provider) => (
+                                <SelectItem key={provider.value} value={provider.value}>
+                                  {provider.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {field.state.meta.isTouched && field.state.meta.errors && (
+                            <FieldError errors={field.state.meta.errors} />
+                          )}
+                          {isProviderUnsupported ? (
+                            <p className="text-xs text-destructive">
+                              Saved search provider ({field.state.value}) is not supported by this
+                              model and won&apos;t be applied.
+                            </p>
+                          ) : null}
+                        </Field>
+                      )
+                    }}
                   </form.Field>
                 )
               }}
