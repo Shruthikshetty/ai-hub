@@ -341,6 +341,30 @@ export const PROVIDERS_WITH_SEARCH_TOOL = new Set<string>([
   ...UNIVERSAL_SEARCH_PROVIDERS
 ])
 
+export const TOOL_INTEGRATION_KEYS = ['brave', 'exa'] as const
+export const EXA_SEARCH_TYPES = ['auto', 'neural', 'keyword'] as const
+
+export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
+  {
+    key: 'brave',
+    name: 'Brave Search',
+    category: 'search',
+    description: 'Independent web search API powered by brave',
+    siteUrl: 'https://api-dashboard.search.brave.com/app/dashboard',
+    docsLabel: 'Get Brave API key',
+    defaultConfig: { maxResults: 5 }
+  },
+  {
+    key: 'exa',
+    name: 'Exa Search',
+    category: 'search',
+    description: 'Neural and keyword web search API built for AI agents.',
+    siteUrl: 'https://dashboard.exa.ai/home',
+    docsLabel: 'Get Exa API key',
+    defaultConfig: { maxResults: 5, exaType: 'auto' }
+  }
+] as const
+
 // Allowed file extensions for connector attachments (images, text files, PDFs)
 export const CONNECTOR_ALLOWED_ATTACHMENT_EXTENSIONS = new Set([
   // Images
