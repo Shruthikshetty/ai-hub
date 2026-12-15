@@ -19,6 +19,7 @@ import video from './routes/video-gen/video-gen.index'
 import tts from './routes/tts/tts.index'
 import connector from './routes/connector/connector.index'
 import mcp from './routes/mcp/mcp.index'
+import toolIntegration from './routes/tool-integration/tool-integration.index'
 import { startupBoot } from './lib/startup'
 import { shutdownApp } from './lib/shutdown'
 
@@ -65,7 +66,8 @@ const routes = [
   video,
   tts,
   connector,
-  mcp
+  mcp,
+  toolIntegration
 ]
 
 routes.forEach((route) => {

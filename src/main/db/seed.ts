@@ -1,6 +1,9 @@
 import db from './index'
-import { users, providers } from './schema'
-import { AVAILABLE_PROVIDERS_DEFAULT_DETAILS } from '../../common/constants/global.constants'
+import { users, providers, toolIntegrations } from './schema'
+import {
+  AVAILABLE_PROVIDERS_DEFAULT_DETAILS,
+  TOOL_INTEGRATIONS_DEFAULT_DETAILS
+} from '../../common/constants/global.constants'
 import { count } from 'drizzle-orm'
 
 export async function seed(): Promise<void> {
@@ -29,6 +32,25 @@ export async function seed(): Promise<void> {
         await db.insert(providers).values(provider).onConflictDoNothing()
       }
       console.log('Providers synced successfully')
+    }
+
+    // seed tool integrations
+    const [{ toolIntegrationCount }] = await db
+      .select({ toolIntegrationCount: count() })
+      .from(toolIntegrations)
+
+    // seed when length mis matches
+    if (toolIntegrationCount !== TOOL_INTEGRATIONS_DEFAULT_DETAILS.length) {
+      for (const tool of TOOL_INTEGRATIONS_DEFAULT_DETAILS) {
+        await db
+          .insert(toolIntegrations)
+          .values({
+            key: tool.key,
+            category: tool.category,
+            config: tool.defaultConfig
+          })
+          .onConflictDoNothing()
+      }
     }
   } catch (error) {
     console.error('Seed failed:', error)
