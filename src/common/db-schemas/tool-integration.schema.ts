@@ -1,5 +1,5 @@
 import { sqliteTable, text, integer } from 'drizzle-orm/sqlite-core'
-import { createInsertSchema, createSelectSchema } from 'drizzle-zod'
+import { createInsertSchema, createSelectSchema, createUpdateSchema } from 'drizzle-zod'
 import { z } from 'zod'
 import { EXA_SEARCH_TYPES, TOOL_INTEGRATION_KEYS } from '../constants/global.constants'
 
@@ -37,6 +37,8 @@ export const insertToolIntegrationSchema = createInsertSchema(toolIntegrations).
     })
     .optional()
 })
+// zod schema for updating tool
+export const updateToolIntegrationSchema = createUpdateSchema(toolIntegrations)
 
 // export types
 export type ToolIntegration = z.infer<typeof toolIntegrationSchema>

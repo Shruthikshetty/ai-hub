@@ -5,7 +5,9 @@ import * as handlers from './tool-integration.handlers'
 import * as routes from './tool-integration.routes'
 
 // create the router
-const router = createRouter().openapi(routes.getToolIntegrations, handlers.getToolIntegrations)
+const router = createRouter()
+  .openapi(routes.getToolIntegrations, handlers.getToolIntegrations)
+  .openapi(routes.patchToolIntegration, handlers.patchToolIntegration)
 
 // export the router
 export default router
