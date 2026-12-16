@@ -38,6 +38,7 @@ import { useFetchProviders } from '@renderer/services/provider'
 import { useFetchModels } from '@renderer/services/model'
 import AppModelSelector from '@renderer/components/model-selector'
 import { getAvailableSearchProviders } from '@common/utils/search-provider.util'
+import { useFetchToolIntegrations } from '@renderer/services/tool-integration'
 
 /**
  * Card that display the connector details and allows to set up connections
@@ -53,6 +54,9 @@ const ConnectorCard = ({
 }) => {
   // When updating, token starts masked/locked, on ADD, it is editable
   const [isTokenEditing, setIsTokenEditing] = useState(type === 'ADD')
+
+  // fetch the tool integrations list
+  const { data: toolIntegrations } = useFetchToolIntegrations()
 
   // connector hooks
   const { mutate: addConnectorMutation } = useAddConnector()
@@ -144,10 +148,11 @@ const ConnectorCard = ({
     () =>
       getAvailableSearchProviders({
         providers: providers?.data,
-        toolIntegrations: [],
+        toolIntegrations:
+          toolIntegrations?.data?.filter((tool) => tool.category === 'search') ?? [],
         activeModelProvider: selectedProvider
       }),
-    [providers?.data, selectedProvider]
+    [providers?.data, selectedProvider, toolIntegrations?.data]
   )
 
   return (

@@ -19,9 +19,10 @@ type ProviderEntry = {
 
 type ToolIntegrationEntry = {
   key: string
-  name: string
+  name?: string | null
   enabled: boolean
-  hasApiKey: boolean
+  hidden?: boolean | null
+  apiKey?: string | null
 }
 
 type GetAvailableSearchProvidersProps = {
@@ -86,7 +87,8 @@ export function getAvailableSearchProviders({
       !addedProviderKeys.has(integration.key) &&
       universalProviders.has(integration.key) &&
       integration.enabled &&
-      integration.hasApiKey
+      !integration.hidden &&
+      Boolean(integration.apiKey)
     ) {
       options.push({
         value: integration.key,

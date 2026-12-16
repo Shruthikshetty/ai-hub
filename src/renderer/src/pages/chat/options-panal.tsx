@@ -28,6 +28,7 @@ import { useForm } from '@tanstack/react-form'
 import { Save, Trash } from 'lucide-react'
 import { memo, useEffect, useMemo } from 'react'
 import { getAvailableSearchProviders } from '@common/utils/search-provider.util'
+import { useFetchToolIntegrations } from '@renderer/services/tool-integration'
 
 /**
  * This panel contains additional options that can be passed to the model
@@ -54,15 +55,18 @@ const ChatOptionsPanel = ({
   }, [reasoningConfig])
   // fetch the providers list
   const { data: providers } = useFetchProviders()
+  // fetch the tool integrations list
+  const { data: toolIntegrations } = useFetchToolIntegrations()
   // filter out the options for search which are enabled by user
   const searchProvidersOptions = useMemo(
     () =>
       getAvailableSearchProviders({
         providers: providers?.data,
-        toolIntegrations: [],
+        toolIntegrations:
+          toolIntegrations?.data?.filter((tool) => tool.category === 'search') ?? [],
         activeModelProvider: selectedModel?.providerId
       }),
-    [providers?.data, selectedModel?.providerId]
+    [providers?.data, selectedModel?.providerId, toolIntegrations?.data]
   )
 
   // create a form to update the conversation settings
