@@ -40,6 +40,42 @@ type NanoGptWebSearchResponse = {
   }
 }
 
+type BraveWebSearchRequest = {
+  q: string
+  country?: string
+  search_lang?: string
+  count?: number
+  offset?: number
+  safesearch?: 'off' | 'moderate' | 'strict'
+  freshness?: 'pd' | 'pw' | 'pm' | 'py' | string
+}
+
+type BraveWebSearchItem = {
+  title?: string
+  url?: string
+  description?: string
+  age?: string
+  language?: string
+  is_source_local?: boolean
+  is_source_explicit?: boolean
+  subtype?: string
+  icon?: string
+  extra_snippets?: string[]
+}
+
+type BraveWebSearchResponse = {
+  type?: string
+  query?: {
+    original?: string
+    altered?: string
+  }
+  web?: {
+    type?: string
+    results?: BraveWebSearchItem[]
+    family_friendly?: boolean
+  }
+}
+
 // utils --------------------------
 
 /**
@@ -125,8 +161,82 @@ export async function nanoGptSearch({
     throw new Error('Something went wrong while searching using nano-gpt.')
   }
 }
+/**
+ * Perform web search using brave search api
+ * ref:- https://api-dashboard.search.brave.com/documentation/services/web-search
+ */
+export async function braveSearch({
+  query,
+  maxResults = 5,
+  signal
+}: {
+  query: string
+  maxResults?: number
+  signal?: AbortSignal
+}) {
+  // check if the tool exist
+  const tool = await db.query.toolIntegrations.findFirst({
+    where: (t, { eq }) => eq(t.key, 'brave')
+  })
 
+  // validate tool exist
+  if (!tool) throw new Error('Brave search tool not found.')
+  if (tool.hidden || !tool.enabled || !tool.apiKey)
+    throw new Error('Brave search tool is disabled or hidden.')
+
+  // decrypt api key
+  const apiKey = decryptText(tool.apiKey)
+  // in case api key is not decrypted throw error
+  if (!apiKey) {
+    throw new Error('Failed to read NanoGPT API key.')
+  }
+
+  try {
+    // make api call
+    const res = await axios.get<BraveWebSearchResponse>(
+      'https://api.search.brave.com/res/v1/web/search',
+      {
+        params: {
+          q: query,
+          count: maxResults
+        } satisfies BraveWebSearchRequest,
+        headers: {
+          Accept: 'application/json',
+          'X-Subscription-Token': apiKey
+        },
+        signal: signal
+      }
+    )
+    // extract the result
+    const items = Array.isArray(res.data?.web?.results) ? res.data.web.results : []
+    return items
+      .map((item): SearchResult | null => {
+        const title = item.title?.trim()
+        if (!item.url || !title) return null
+
+        return {
+          title,
+          url: item.url,
+          snippet: item.description ?? item.extra_snippets?.[0],
+          source: 'brave'
+        }
+      })
+      .filter((item): item is SearchResult => item !== null)
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(`Brave web search failed (HTTP ${error.message ?? 'network error'}).`)
+    }
+    throw new Error('Something went wrong while searching using brave.')
+  }
+}
+
+// export adapters ----------------
 export const nanoGptSearchAdapter: SearchAdapter = {
   id: 'nano-gpt',
   search: (request, signal) => nanoGptSearch({ ...request, signal })
+}
+
+export const braveSearchAdapter: SearchAdapter = {
+  id: 'brave',
+  search: (request, signal) => braveSearch({ ...request, signal })
 }
