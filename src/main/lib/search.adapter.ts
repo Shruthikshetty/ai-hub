@@ -225,7 +225,7 @@ export async function nanoGptSearch({
  */
 export async function braveSearch({
   query,
-  maxResults = 5,
+  maxResults,
   signal
 }: {
   query: string
@@ -256,7 +256,7 @@ export async function braveSearch({
       {
         params: {
           q: query,
-          count: maxResults
+          count: maxResults ?? tool.config?.maxResults ?? 5
         } satisfies BraveWebSearchRequest,
         headers: {
           Accept: 'application/json',
@@ -294,7 +294,7 @@ export async function braveSearch({
  */
 export async function ExaSearch({
   query,
-  maxResults = 5,
+  maxResults,
   signal
 }: {
   query: string
@@ -328,7 +328,7 @@ export async function ExaSearch({
       'https://api.exa.ai/search',
       {
         query: query,
-        numResults: maxResults,
+        numResults: maxResults ?? tool.config?.maxResults ?? 5,
         type: 'auto', //default on Exa
         contents: {
           highlights: true // returns `item.highlights[]` for `snippet` only the most relevant short excerpts/sentences from each page that match
