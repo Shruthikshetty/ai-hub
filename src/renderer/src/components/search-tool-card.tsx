@@ -1,13 +1,21 @@
 import { useState } from 'react'
+import { useForm } from '@tanstack/react-form'
+import { TOOL_INTEGRATIONS_DEFAULT_DETAILS } from '@common/constants/global.constants'
 import { FetchAllToolIntegrationsResponse } from '@common/schemas/tool-integration.schema'
-import { hiddenText } from '@renderer/lib/format.utils'
+import { hiddenText, maskedText } from '@renderer/lib/format.utils'
 import { cn } from '@renderer/lib/utils'
+import {
+  createToolIntegrationFormValidationSchema,
+  ToolIntegrationFormValidationSchemaType
+} from '@renderer/schemas/tool-integration-validation.schema'
+import { useUpdateToolIntegrationById } from '@renderer/services/tool-integration'
 import { ExternalLink, Eye, EyeClosed, Pencil } from 'lucide-react'
 import { Badge } from './ui/badge'
 import { Button } from './ui/button'
 import { Card, CardContent, CardFooter } from './ui/card'
-import { Field, FieldDescription, FieldGroup, FieldLabel } from './ui/field'
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from './ui/field'
 import { Input } from './ui/input'
+import { Spinner } from './ui/spinner'
 import { Switch } from './ui/switch'
 
 // types
@@ -40,6 +48,43 @@ export function SearchToolCard({ data }: SearchToolCardProps) {
  * Edit form for updating a search tool integration (API key, etc.)
  */
 function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () => void }) {
+  const [isKeyEditing, setIsKeyEditing] = useState(!data.apiKey)
+  // get the hook for updating the tool integration
+  const { mutate: updateToolIntegrationMutation, isPending } = useUpdateToolIntegrationById()
+
+  // form for updating the tool integration
+  const form = useForm({
+    defaultValues: {
+      apiKey: data.apiKey ?? ''
+    } as ToolIntegrationFormValidationSchemaType,
+    validators: { onSubmit: createToolIntegrationFormValidationSchema(false) },
+    onSubmit: ({ value }) => {
+      const trimmedKey = value.apiKey?.trim() ?? ''
+
+      // if user hasn't cleared/edited the existing key, nothing to update
+      if (!isKeyEditing) {
+        onClose()
+        return
+      }
+
+      // call the mutation for updating
+      updateToolIntegrationMutation(
+        {
+          id: data.id,
+          data: {
+            ...(isKeyEditing && trimmedKey ? { apiKey: trimmedKey } : {}),
+            enabled: true
+          }
+        },
+        {
+          onSuccess: () => {
+            onClose()
+          }
+        }
+      )
+    }
+  })
+
   return (
     <Card>
       <CardContent>
@@ -56,27 +101,77 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
             </Badge>
           </div>
 
-          <Field>
-            <FieldLabel htmlFor={`tool-api-key-${data.id}`}>API Key</FieldLabel>
-            <Input
-              id={`tool-api-key-${data.id}`}
-              type="password"
-              defaultValue={data.apiKey ?? ''}
-              placeholder="Enter API key"
-            />
-            <FieldDescription>
-              API key used to authenticate requests for {data.name ?? data.key}
-            </FieldDescription>
-          </Field>
+          <form.Field name="apiKey">
+            {(field) => {
+              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+              return (
+                <Field data-invalid={isInvalid}>
+                  <FieldLabel htmlFor={`tool-${data.id}-${field.name}`}>API Key</FieldLabel>
+                  <div className="flex gap-2">
+                    <Input
+                      id={`tool-${data.id}-${field.name}`}
+                      name={field.name}
+                      type={isKeyEditing ? 'password' : 'text'}
+                      value={
+                        !isKeyEditing
+                          ? maskedText(field.state.value ?? '')
+                          : (field.state.value ?? '')
+                      }
+                      onBlur={field.handleBlur}
+                      disabled={!isKeyEditing}
+                      onChange={(e) => field.handleChange(e.target.value)}
+                      placeholder="Enter API key"
+                    />
+                    {/* show clear button if a prev configured key exist */}
+                    {data.apiKey ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="active:scale-95 sm:min-w-20"
+                        onClick={() => {
+                          if (isKeyEditing) {
+                            setIsKeyEditing(false)
+                            field.handleChange(data.apiKey ?? '')
+                          } else {
+                            setIsKeyEditing(true)
+                            field.handleChange('')
+                          }
+                        }}
+                      >
+                        {isKeyEditing ? 'Reset' : 'Clear'}
+                      </Button>
+                    ) : null}
+                  </div>
+                  <FieldDescription>
+                    {isKeyEditing
+                      ? `Enter the API key used to authenticate requests for ${data.name ?? data.key}.`
+                      : 'API key is encrypted and saved. Click "Clear" to change it.'}
+                  </FieldDescription>
+                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                </Field>
+              )
+            }}
+          </form.Field>
         </FieldGroup>
       </CardContent>
       <CardFooter className="justify-end gap-3">
         <div className="flex flex-row gap-3 justify-end items-center">
-          <Button className="active:scale-95 sm:min-w-15" variant="destructive" onClick={onClose}>
+          <Button
+            className="active:scale-95 sm:min-w-15"
+            variant="destructive"
+            disabled={isPending}
+            onClick={onClose}
+          >
             Cancel
           </Button>
-          <Button className="active:scale-95 sm:min-w-15 hover:bg-success!" type="button">
+          <Button
+            className="active:scale-95 sm:min-w-15 hover:bg-success!"
+            type="button"
+            disabled={isPending}
+            onClick={form.handleSubmit}
+          >
             Save
+            {isPending ? <Spinner /> : null}
           </Button>
         </div>
       </CardFooter>
@@ -88,6 +183,32 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
  * Display details of a search tool integration
  */
 function DisplayDetails({ data, onEdit }: { data: ToolIntegrationItem; onEdit: () => void }) {
+  // hook to update tool integration
+  const { mutate: updateToolIntegration, isPending } = useUpdateToolIntegrationById()
+  // handle toggle
+  const handleSwitchChange = (checked: boolean) => {
+    // open edit form when enabling the tool
+    if (checked) {
+      onEdit()
+      return
+    }
+
+    // when disabling the tool clear it and re-add the default config
+    const defaultConfig = TOOL_INTEGRATIONS_DEFAULT_DETAILS.find(
+      (tool) => tool.key === data.key
+    )?.defaultConfig
+
+    updateToolIntegration({
+      id: data.id,
+      data: {
+        enabled: false,
+        apiKey: null,
+        hidden: false,
+        ...(defaultConfig ? { config: defaultConfig } : {})
+      }
+    })
+  }
+
   return (
     <Card
       className={cn(
@@ -114,24 +235,44 @@ function DisplayDetails({ data, onEdit }: { data: ToolIntegrationItem; onEdit: (
 
           {/* action buttons */}
           <div className="flex flex-row items-center gap-2">
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              aria-label={data.hidden ? 'Show tool' : 'Hide tool'}
-              aria-pressed={!!data.hidden}
-              className="text-muted-foreground hover:text-foreground active:scale-95 p-2"
-            >
-              {data.hidden ? <EyeClosed className="size-4" /> : <Eye className="size-4" />}
-            </Button>
-            <Switch className="shrink-0" checked={!!data.enabled} />
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              className="text-muted-foreground hover:text-foreground active:scale-95 p-2"
-              onClick={onEdit}
-            >
-              <Pencil className="size-4" />
-            </Button>
+            {data.enabled ? (
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                aria-label={data.hidden ? 'Show tool' : 'Hide tool'}
+                aria-pressed={!!data.hidden}
+                disabled={isPending}
+                className="text-muted-foreground hover:text-foreground active:scale-95 p-2"
+                onClick={() =>
+                  updateToolIntegration({
+                    id: data.id,
+                    data: {
+                      hidden: !data.hidden
+                    }
+                  })
+                }
+              >
+                {data.hidden ? <EyeClosed className="size-4" /> : <Eye className="size-4" />}
+              </Button>
+            ) : null}
+
+            <Switch
+              className="shrink-0"
+              checked={!!data.enabled}
+              disabled={isPending}
+              onCheckedChange={handleSwitchChange}
+            />
+
+            {data.enabled ? (
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                className="text-muted-foreground hover:text-foreground active:scale-95 p-2"
+                onClick={onEdit}
+              >
+                <Pencil className="size-4" />
+              </Button>
+            ) : null}
           </div>
         </div>
 
