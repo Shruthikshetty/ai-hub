@@ -13,7 +13,10 @@ export interface ToolIntegrationConfig {
 export const toolIntegrations = sqliteTable('tool_integrations', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   key: text('key').notNull().unique(), // 'brave' | 'exa'
+  name: text('name'),
   category: text('category').notNull().default('search'),
+  description: text('description'),
+  siteUrl: text('site_url'),
   apiKey: text('api_key'), // encrypted via encryptText()
   enabled: integer('enabled', { mode: 'boolean' }).notNull().default(false),
   hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),

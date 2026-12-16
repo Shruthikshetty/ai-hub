@@ -51,8 +51,8 @@ export const useUpdateToolIntegrationById = () => {
     },
     onSuccess: (data) => {
       successToast(
-        data?.data?.key
-          ? `${data.data.key} updated successfully`
+        data?.data?.name || data?.data?.key
+          ? `${data.data.name ?? data.data.key} updated successfully`
           : 'Tool integration updated successfully'
       )
       queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.toolIntegrationsFetch] })

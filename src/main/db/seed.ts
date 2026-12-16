@@ -46,7 +46,10 @@ export async function seed(): Promise<void> {
           .insert(toolIntegrations)
           .values({
             key: tool.key,
+            name: tool.name,
             category: tool.category,
+            description: tool.description,
+            siteUrl: tool.siteUrl,
             config: tool.defaultConfig
           })
           .onConflictDoNothing()
