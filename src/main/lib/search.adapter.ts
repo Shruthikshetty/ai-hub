@@ -76,6 +76,64 @@ type BraveWebSearchResponse = {
   }
 }
 
+type ExaWebSearchRequest = {
+  query: string
+  type?: 'auto' | 'lite' | 'neural' | 'keyword' | 'deep-lite' | 'deep' | string
+  category?:
+    'company' | 'people' | 'publication' | 'news' | 'personal site' | 'financial report' | string
+  numResults?: number
+  includeDomains?: string[]
+  excludeDomains?: string[]
+  startPublishedDate?: string
+  endPublishedDate?: string
+  contents?: {
+    text?:
+      | boolean
+      | {
+          maxCharacters?: number
+          includeHtmlTags?: boolean
+          verbosity?: string
+          includeSections?: string[]
+        }
+    highlights?:
+      | boolean
+      | {
+          numSentences?: number
+          highlightsPerUrl?: number
+          query?: string
+        }
+    summary?:
+      | boolean
+      | {
+          query?: string
+          schema?: Record<string, unknown>
+        }
+    snapshotAsOf?: string
+  }
+}
+
+type ExaWebSearchItem = {
+  id?: string
+  url?: string
+  title?: string
+  publishedDate?: string | null
+  author?: string | null
+  score?: number | null
+  text?: string
+  highlights?: string[]
+  summary?: string
+}
+
+type ExaWebSearchResponse = {
+  requestId?: string
+  resolvedSearchType?: string
+  results: ExaWebSearchItem[]
+  costDollars?: {
+    search?: number
+    total?: number
+  }
+}
+
 // utils --------------------------
 
 /**
@@ -188,7 +246,7 @@ export async function braveSearch({
   const apiKey = decryptText(tool.apiKey)
   // in case api key is not decrypted throw error
   if (!apiKey) {
-    throw new Error('Failed to read NanoGPT API key.')
+    throw new Error('Failed to read Exa API key.')
   }
 
   try {
@@ -230,6 +288,83 @@ export async function braveSearch({
   }
 }
 
+/**
+ * Perform web search using exa search api
+ * ref:- https://exa.ai/docs/reference/search
+ */
+export async function ExaSearch({
+  query,
+  maxResults = 5,
+  signal
+}: {
+  query: string
+  maxResults?: number
+  signal?: AbortSignal
+}) {
+  // check if the tool exist
+  const tool = await db.query.toolIntegrations.findFirst({
+    where: (t, { eq }) => eq(t.key, 'exa')
+  })
+
+  // validate tool exist
+  if (!tool) throw new Error('Exa search tool not found.')
+  if (tool.hidden || !tool.enabled || !tool.apiKey)
+    throw new Error('Exa search tool is disabled or hidden.')
+
+  // decrypt api key
+  const apiKey = decryptText(tool.apiKey)
+  // in case api key is not decrypted throw error
+  if (!apiKey) {
+    throw new Error('Failed to read Exa API key.')
+  }
+
+  try {
+    // make api call
+    const res = await axios.post<
+      ExaWebSearchResponse,
+      AxiosResponse<ExaWebSearchResponse>,
+      ExaWebSearchRequest
+    >(
+      'https://api.exa.ai/search',
+      {
+        query: query,
+        numResults: maxResults,
+        type: 'auto', //default on Exa
+        contents: {
+          highlights: true // returns `item.highlights[]` for `snippet` only the most relevant short excerpts/sentences from each page that match
+        }
+      },
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey
+        },
+        signal: signal
+      }
+    )
+    // extract the result
+    const items = Array.isArray(res.data?.results) ? res.data.results : []
+    return items
+      .map((item): SearchResult | null => {
+        const title = item.title?.trim()
+        if (!item.url || !title) return null
+
+        return {
+          title,
+          url: item.url,
+          snippet: item.highlights?.[0] ?? item.summary ?? item.text,
+          source: 'exa'
+        }
+      })
+      .filter((item): item is SearchResult => item !== null)
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(`Exa web search failed (HTTP ${error.message ?? 'network error'}).`)
+    }
+    throw new Error('Something went wrong while searching using exa.')
+  }
+}
+
 // export adapters ----------------
 export const nanoGptSearchAdapter: SearchAdapter = {
   id: 'nano-gpt',
@@ -239,4 +374,9 @@ export const nanoGptSearchAdapter: SearchAdapter = {
 export const braveSearchAdapter: SearchAdapter = {
   id: 'brave',
   search: (request, signal) => braveSearch({ ...request, signal })
+}
+
+export const exaSearchAdapter: SearchAdapter = {
+  id: 'exa',
+  search: (request, signal) => ExaSearch({ ...request, signal })
 }
