@@ -1,6 +1,8 @@
 import { McpCard } from '@renderer/components/mcp-card'
+import { SearchToolCard } from '@renderer/components/search-tool-card'
 import { Button } from '@renderer/components/ui/button'
 import { useFetchMcpServers } from '@renderer/services/mcp'
+import { useFetchToolIntegrations } from '@renderer/services/tool-integration'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 
@@ -13,14 +15,33 @@ const ToolsTab = () => {
   const [isMcpAdding, setIsMcpAdding] = useState(false)
   //hook to fetch mcps
   const { data: mcpServersData } = useFetchMcpServers()
+  // hook to fetch all the tools
+  const { data: toolIntegrationData } = useFetchToolIntegrations()
+  // search tools data
+  const searchToolsData = toolIntegrationData?.data?.filter((tool) => tool.category === 'search')
   // get list of mcp's
   return (
     <div className="h-full w-full px-[5%] py-5 flex flex-col gap-5 overflow-auto">
       {/* title */}
       <h1 className="text-2xl font-semibold">Tools And Api&apos;s</h1>
-      {/* sections @NOTE current;y we only have mcp section added */}
+      {/* sections*/}
+      {/* Search Api's */}
+      <div>
+        <h2 className="text-lg font-semibold">Search Api&apos;s</h2>
+        <p className="text-base text-muted-foreground">
+          Connect External search api&apos;s to give your agent power of search.
+        </p>
+      </div>
+      <div className="gap-5 flex flex-col">
+        {/*  list of all search tools */}
+        {searchToolsData && searchToolsData.length > 0
+          ? searchToolsData.map((tool) => <SearchToolCard key={tool.id} data={tool} />)
+          : null}
+        {/* No empty case since tools are pre configured*/}
+      </div>
+
       {/* MCP section */}
-      <div className="flex flex-row justify-between gap-5 items-center">
+      <div className="flex flex-row justify-between gap-5 items-center ">
         <div>
           <h2 className="text-lg font-semibold">MCP Servers</h2>
           <p className="text-base text-muted-foreground">
@@ -31,7 +52,7 @@ const ToolsTab = () => {
         <Button
           type="button"
           variant="default"
-          className="active:scale-95 sm:min-w-20 hover:bg-success! transition-colors"
+          className="active:scale-95 sm:min-w-20 hover:bg-success! transition-colors lg:min-w-33"
           onClick={() => {
             setIsMcpAdding(true)
           }}

@@ -12,7 +12,8 @@ export const QUERY_KEYS = {
   mediaFetchInfinite: 'media-fetch-infinite',
   mediaTtsFetch: 'media-tts-fetch',
   connectorsFetch: 'connectors-fetch',
-  mcpServersFetch: 'mcp-servers-fetch'
+  mcpServersFetch: 'mcp-servers-fetch',
+  toolIntegrationsFetch: 'tool-integrations-fetch'
 }
 
 export const MUTATION_KEYS = {
@@ -42,5 +43,6 @@ export const MUTATION_KEYS = {
   addModel: 'add-model',
   deleteModelById: 'delete-model-by-id',
   updateModelById: 'update-model-by-id',
-  syncModelCatalog: 'sync-model-catalog'
+  syncModelCatalog: 'sync-model-catalog',
+  updateToolIntegrationById: 'update-tool-integration-by-id'
 }

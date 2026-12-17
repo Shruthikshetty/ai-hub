@@ -2,7 +2,7 @@ import { ConnectorUpdateSchema } from '@common/db-schemas/connector.schema'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from './ui/card'
 import { MessageSquare, Trash2 } from 'lucide-react'
 import { Button } from './ui/button'
-import { useForm } from '@tanstack/react-form'
+import { useForm, useSelector } from '@tanstack/react-form'
 import { useState, useMemo } from 'react'
 import {
   connectorFormValidationSchema,
@@ -35,9 +35,10 @@ import { FetchAllConnectorResponseSchemaType } from '@common/schemas/connector.s
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from './ui/accordion'
 import { handleNumberChangeWithNull } from '@renderer/lib/form.utils'
 import { useFetchProviders } from '@renderer/services/provider'
-import { PROVIDERS_WITH_SEARCH_TOOL } from '@common/constants/global.constants'
 import { useFetchModels } from '@renderer/services/model'
 import AppModelSelector from '@renderer/components/model-selector'
+import { getAvailableSearchProviders } from '@common/utils/search-provider.util'
+import { useFetchToolIntegrations } from '@renderer/services/tool-integration'
 
 /**
  * Card that display the connector details and allows to set up connections
@@ -53,6 +54,9 @@ const ConnectorCard = ({
 }) => {
   // When updating, token starts masked/locked, on ADD, it is editable
   const [isTokenEditing, setIsTokenEditing] = useState(type === 'ADD')
+
+  // fetch the tool integrations list
+  const { data: toolIntegrations } = useFetchToolIntegrations()
 
   // connector hooks
   const { mutate: addConnectorMutation } = useAddConnector()
@@ -78,17 +82,6 @@ const ConnectorCard = ({
   // fetch the providers list for search tool
   const { data: providers } = useFetchProviders()
   const { data: ttsModelsData } = useFetchModels({ output: 'audio', hidden: false, sortFav: true })
-  // filter out the options for search which are enabled by user
-  const searchProvidersOptions = useMemo(() => {
-    if (!providers?.data) return []
-
-    return providers.data.reduce<string[]>((acc, provider) => {
-      if (provider.enabled && !provider.hide && PROVIDERS_WITH_SEARCH_TOOL.has(provider.provider)) {
-        acc.push(provider.provider)
-      }
-      return acc
-    }, [])
-  }, [providers])
 
   // for used to take in the connector details
   const form = useForm({
@@ -148,6 +141,19 @@ const ConnectorCard = ({
       }
     }
   })
+
+  // subscribe to the live selected provider so search options update on model change
+  const selectedProvider = useSelector(form.store, (state) => state.values.provider)
+  const searchProvidersOptions = useMemo(
+    () =>
+      getAvailableSearchProviders({
+        providers: providers?.data,
+        toolIntegrations:
+          toolIntegrations?.data?.filter((tool) => tool.category === 'search') ?? [],
+        activeModelProvider: selectedProvider
+      }),
+    [providers?.data, selectedProvider, toolIntegrations?.data]
+  )
 
   return (
     <Card className="pt-0 shrink-0">
@@ -377,6 +383,12 @@ const ConnectorCard = ({
                     const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
                     return (
                       <Field data-invalid={isInvalid}>
+                        {searchProvidersOptions.length === 0 ? (
+                          <p className="text-xs text-destructive">
+                            ❗Note : Current model provider does not support search. Configure
+                            search tools in setting tab to search with any model
+                          </p>
+                        ) : null}
                         <div className="flex flex-row items-center justify-between">
                           <FieldLabel className="text-sm font-semibold" htmlFor={field.name}>
                             Search
@@ -385,11 +397,18 @@ const ConnectorCard = ({
                             id={field.name}
                             name={field.name}
                             className="shrink-0"
+                            disabled={searchProvidersOptions.length === 0 && !field.state.value}
                             checked={field.state.value}
                             onCheckedChange={(value) => {
                               field.handleChange(value)
                               if (!value) {
                                 form.setFieldValue('tools.search.provider', '')
+                              } else if (searchProvidersOptions.length === 1) {
+                                // auto select if only one option found
+                                form.setFieldValue(
+                                  'tools.search.provider',
+                                  searchProvidersOptions[0].value
+                                )
                               }
                             }}
                           />
@@ -406,34 +425,48 @@ const ConnectorCard = ({
                     if (!isSearchEnabled) return null
                     return (
                       <form.Field name="tools.search.provider">
-                        {(field) => (
-                          <Field className="flex flex-col gap-1 my-1 animate-in fade-in slide-in-from-top-1">
-                            <Select
-                              onValueChange={(value) => field.handleChange(value)}
-                              value={field.state.value}
-                              disabled={searchProvidersOptions.length === 0}
-                            >
-                              <SelectTrigger className="w-full">
-                                <SelectValue placeholder="Select a provider" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {searchProvidersOptions.map((provider) => (
-                                  <SelectItem key={provider} value={provider}>
-                                    {provider}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            {field.state.meta.isTouched && field.state.meta.errors && (
-                              <FieldError errors={field.state.meta.errors} />
-                            )}
-                            <p className="text-xs text-muted-foreground mt-3">
-                              ❗Note : if your provider or model does not support search tool then
-                              it will not be used (some tools will only support their provider
-                              models)
-                            </p>
-                          </Field>
-                        )}
+                        {(field) => {
+                          const isProviderUnsupported =
+                            Boolean(field.state.value) &&
+                            !searchProvidersOptions.some(
+                              (option) => option.value === field.state.value
+                            )
+                          return (
+                            <Field className="flex flex-col gap-1 my-1 animate-in fade-in slide-in-from-top-1">
+                              <Select
+                                onValueChange={(value) => field.handleChange(value)}
+                                value={isProviderUnsupported ? '' : field.state.value}
+                                disabled={searchProvidersOptions.length === 0}
+                              >
+                                <SelectTrigger className="w-full">
+                                  <SelectValue
+                                    placeholder={
+                                      isProviderUnsupported
+                                        ? `${field.state.value} (unsupported)`
+                                        : 'Select a provider'
+                                    }
+                                  />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {searchProvidersOptions.map((provider) => (
+                                    <SelectItem key={provider.value} value={provider.value}>
+                                      {provider.label}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              {field.state.meta.isTouched && field.state.meta.errors && (
+                                <FieldError errors={field.state.meta.errors} />
+                              )}
+                              {isProviderUnsupported ? (
+                                <p className="text-xs text-destructive">
+                                  Saved search provider ({field.state.value}) is not supported by
+                                  this model and won&apos;t be applied.
+                                </p>
+                              ) : null}
+                            </Field>
+                          )
+                        }}
                       </form.Field>
                     )
                   }}

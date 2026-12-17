@@ -1,4 +1,3 @@
-import { PROVIDERS_WITH_SEARCH_TOOL } from '@common/constants/global.constants'
 import { FetchConversationWithMessagesResponseType } from '@common/schemas/conversation.schema'
 import AppModelSelector from '@renderer/components/model-selector'
 import ResizableSidePanel from '@renderer/components/resizable-side-panel'
@@ -28,6 +27,8 @@ import useSelectedModel from '@renderer/state-management/selected-model.store'
 import { useForm } from '@tanstack/react-form'
 import { Save, Trash } from 'lucide-react'
 import { memo, useEffect, useMemo } from 'react'
+import { getAvailableSearchProviders } from '@common/utils/search-provider.util'
+import { useFetchToolIntegrations } from '@renderer/services/tool-integration'
 
 /**
  * This panel contains additional options that can be passed to the model
@@ -54,17 +55,19 @@ const ChatOptionsPanel = ({
   }, [reasoningConfig])
   // fetch the providers list
   const { data: providers } = useFetchProviders()
+  // fetch the tool integrations list
+  const { data: toolIntegrations } = useFetchToolIntegrations()
   // filter out the options for search which are enabled by user
-  const searchProvidersOptions = useMemo(() => {
-    if (!providers?.data) return []
-
-    return providers.data.reduce<string[]>((acc, provider) => {
-      if (provider.enabled && !provider.hide && PROVIDERS_WITH_SEARCH_TOOL.has(provider.provider)) {
-        acc.push(provider.provider)
-      }
-      return acc
-    }, [])
-  }, [providers])
+  const searchProvidersOptions = useMemo(
+    () =>
+      getAvailableSearchProviders({
+        providers: providers?.data,
+        toolIntegrations:
+          toolIntegrations?.data?.filter((tool) => tool.category === 'search') ?? [],
+        activeModelProvider: selectedModel?.providerId
+      }),
+    [providers?.data, selectedModel?.providerId, toolIntegrations?.data]
+  )
 
   // create a form to update the conversation settings
   const form = useForm({
@@ -260,10 +263,12 @@ const ChatOptionsPanel = ({
                 const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
                 return (
                   <Field data-invalid={isInvalid}>
-                    <p className="text-xs text-muted-foreground">
-                      ❗Note : if your provider or model does not support search tool then it will
-                      not be used (some tools will only support their provider models)
-                    </p>
+                    {searchProvidersOptions.length === 0 ? (
+                      <p className="text-xs text-destructive">
+                        ❗Note : Current model provider does not support search. Configure search
+                        tools in setting tab to search with any model
+                      </p>
+                    ) : null}
                     <div className="flex flex-row justify-between">
                       <FieldLabel
                         className="text-muted-foreground text-sm font-semibold"
@@ -281,6 +286,11 @@ const ChatOptionsPanel = ({
                           // if search is disabled, clear the provider and model
                           if (!value) {
                             form.setFieldValue('tools.search.provider', '')
+                          } else if (searchProvidersOptions.length === 1) {
+                            form.setFieldValue(
+                              'tools.search.provider',
+                              searchProvidersOptions[0].value
+                            )
                           }
                         }}
                       />
@@ -296,29 +306,47 @@ const ChatOptionsPanel = ({
                 if (!isSearchEnabled) return null
                 return (
                   <form.Field name="tools.search.provider">
-                    {(field) => (
-                      <Field className="flex flex-col gap-1 my-2 animate-in fade-in slide-in-from-top-1">
-                        <Select
-                          onValueChange={(value) => field.handleChange(value)}
-                          value={field.state.value}
-                          disabled={searchProvidersOptions.length === 0}
-                        >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select a provider" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {searchProvidersOptions.map((provider) => (
-                              <SelectItem key={provider} value={provider}>
-                                {provider}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        {field.state.meta.isTouched && field.state.meta.errors && (
-                          <FieldError errors={field.state.meta.errors} />
-                        )}
-                      </Field>
-                    )}
+                    {(field) => {
+                      const isProviderUnsupported =
+                        Boolean(field.state.value) &&
+                        !searchProvidersOptions.some((option) => option.value === field.state.value)
+
+                      return (
+                        <Field className="flex flex-col gap-1 my-2 animate-in fade-in slide-in-from-top-1">
+                          <Select
+                            onValueChange={(value) => field.handleChange(value)}
+                            value={isProviderUnsupported ? '' : field.state.value}
+                            disabled={searchProvidersOptions.length === 0}
+                          >
+                            <SelectTrigger>
+                              <SelectValue
+                                placeholder={
+                                  isProviderUnsupported
+                                    ? `${field.state.value} (unsupported)`
+                                    : 'Select a provider'
+                                }
+                              />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {searchProvidersOptions.map((provider) => (
+                                <SelectItem key={provider.value} value={provider.value}>
+                                  {provider.label}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          {field.state.meta.isTouched && field.state.meta.errors && (
+                            <FieldError errors={field.state.meta.errors} />
+                          )}
+                          {isProviderUnsupported ? (
+                            <p className="text-xs text-destructive">
+                              Saved search provider ({field.state.value}) is not supported by this
+                              model and won&apos;t be applied.
+                            </p>
+                          ) : null}
+                        </Field>
+                      )
+                    }}
                   </form.Field>
                 )
               }}

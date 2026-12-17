@@ -120,6 +120,27 @@
       "when": 1794937630410,
       "tag": "0016_amazing_warlock",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1797306803264,
+      "tag": "0017_needy_whistler",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1797397823009,
+      "tag": "0018_quiet_wendell_rand",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1797408521399,
+      "tag": "0019_wise_turbo",
+      "breakpoints": true
     }
   ]
 }

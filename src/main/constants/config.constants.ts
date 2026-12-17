@@ -12,3 +12,8 @@ export const MODEL_INSERT_CHUNK_SIZE = 500
 // model catalog url
 export const REMOTE_MODEL_CATALOG_URL = 'https://models.superapps.host/catalog.json'
 export const REMOTE_MODEL_CATALOG_TIMEOUT = 10000 // 10 seconds
+
+// custom search tool
+export const DEFAULT_SEARCH_TIMEOUT = 10_000 // 10 seconds
+export const DEFAULT_MAX_SEARCH_RESULTS = 5
+export const DEFAULT_MAX_SNIPPET_LENGTH = 1000

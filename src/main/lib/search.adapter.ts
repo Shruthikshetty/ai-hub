@@ -1,0 +1,383 @@
+import axios, { AxiosResponse } from 'axios'
+import { decryptText } from '../../common/utils/encryption.util'
+import { DEFAULT_MAX_SEARCH_RESULTS } from '../constants/config.constants'
+import db from '../db'
+import { SearchAdapter, SearchResult } from './create-search-tools'
+
+// types ---------------------
+type NanoGptWebSearchRequest = {
+  query: string
+  provider?:
+    'linkup' | 'tavily' | 'exa' | 'kagi' | 'perplexity' | 'valyu' | 'brave' | 'sofya' | 'firecrawl'
+  operation?: 'search' | 'fetch' | 'extract' | 'research'
+  depth?: 'standard' | 'deep'
+  outputType?: 'searchResults' | 'sourcedAnswer' | 'structured'
+  maxResults?: number
+  includeImages?: boolean
+  fromDate?: string
+  toDate?: string
+  includeDomains?: string[]
+  excludeDomains?: string[]
+}
+
+type NanoGptWebSearchItem = {
+  title?: string
+  url?: string
+  content?: string
+  snippet?: string
+  description?: string
+}
+
+type NanoGptWebSearchResponse = {
+  data: NanoGptWebSearchItem[]
+  metadata?: {
+    query: string
+    provider: string
+    operation?: string
+    depth: string
+    outputType: string
+    timestamp: string
+    cost?: number
+  }
+}
+
+type BraveWebSearchRequest = {
+  q: string
+  country?: string
+  search_lang?: string
+  count?: number
+  offset?: number
+  safesearch?: 'off' | 'moderate' | 'strict'
+  freshness?: 'pd' | 'pw' | 'pm' | 'py' | string
+}
+
+type BraveWebSearchItem = {
+  title?: string
+  url?: string
+  description?: string
+  age?: string
+  language?: string
+  is_source_local?: boolean
+  is_source_explicit?: boolean
+  subtype?: string
+  icon?: string
+  extra_snippets?: string[]
+}
+
+type BraveWebSearchResponse = {
+  type?: string
+  query?: {
+    original?: string
+    altered?: string
+  }
+  web?: {
+    type?: string
+    results?: BraveWebSearchItem[]
+    family_friendly?: boolean
+  }
+}
+
+type ExaWebSearchRequest = {
+  query: string
+  type?: 'auto' | 'lite' | 'neural' | 'keyword' | 'deep-lite' | 'deep' | string
+  category?:
+    'company' | 'people' | 'publication' | 'news' | 'personal site' | 'financial report' | string
+  numResults?: number
+  includeDomains?: string[]
+  excludeDomains?: string[]
+  startPublishedDate?: string
+  endPublishedDate?: string
+  contents?: {
+    text?:
+      | boolean
+      | {
+          maxCharacters?: number
+          includeHtmlTags?: boolean
+          verbosity?: string
+          includeSections?: string[]
+        }
+    highlights?:
+      | boolean
+      | {
+          numSentences?: number
+          highlightsPerUrl?: number
+          query?: string
+        }
+    summary?:
+      | boolean
+      | {
+          query?: string
+          schema?: Record<string, unknown>
+        }
+    snapshotAsOf?: string
+  }
+}
+
+type ExaWebSearchItem = {
+  id?: string
+  url?: string
+  title?: string
+  publishedDate?: string | null
+  author?: string | null
+  score?: number | null
+  text?: string
+  highlights?: string[]
+  summary?: string
+}
+
+type ExaWebSearchResponse = {
+  requestId?: string
+  resolvedSearchType?: string
+  results: ExaWebSearchItem[]
+  costDollars?: {
+    search?: number
+    total?: number
+  }
+}
+
+// utils --------------------------
+
+/**
+ * function to perform search on nano-gpt
+ *
+ * @param {
+ *    query: string
+ *    maxResults: number
+ *    signal: AbortSignal
+ * }
+ *
+ * ref :- https://docs.nano-gpt.com/api-reference/endpoint/web-search
+ */
+export async function nanoGptSearch({
+  query,
+  maxResults = DEFAULT_MAX_SEARCH_RESULTS,
+  signal
+}: {
+  query: string
+  maxResults?: number
+  signal?: AbortSignal
+}) {
+  const providerDetails = await db.query.providers.findFirst({
+    // get the provider details from db
+    where: (providers, { eq }) => eq(providers.provider, 'nano-gpt')
+  })
+
+  // if disabled or missing api key throw error
+  if (!providerDetails?.enabled || !providerDetails.apiKey) {
+    throw new Error('NanoGPT provider is not enabled or missing an API key.')
+  }
+
+  // decrypt api key
+  const apiKey = decryptText(providerDetails.apiKey)
+  // in case api key is not decrypted throw error
+  if (!apiKey) {
+    throw new Error('Failed to read NanoGPT API key.')
+  }
+
+  try {
+    // fetch the result using the web search url
+    const res = await axios.post<
+      NanoGptWebSearchResponse,
+      AxiosResponse<NanoGptWebSearchResponse>,
+      NanoGptWebSearchRequest
+    >(
+      'https://nano-gpt.com/api/web',
+      {
+        query,
+        maxResults,
+        depth: 'standard',
+        outputType: 'searchResults'
+      },
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`
+        },
+        signal: signal
+      }
+    )
+
+    const items = Array.isArray(res.data?.data) ? res.data.data : []
+
+    // return the results
+    return items
+      .map((item): SearchResult | null => {
+        const title = item.title?.trim()
+        if (!item.url || !title) return null
+
+        return {
+          title,
+          url: item.url,
+          snippet: item.content ?? item.snippet,
+          source: 'nano-gpt'
+        }
+      })
+      .filter((item): item is SearchResult => item !== null) // filter out any invalid items
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(`NanoGPT web search failed (HTTP ${error.message ?? 'network error'}).`)
+    }
+    throw new Error('Something went wrong while searching using nano-gpt.')
+  }
+}
+/**
+ * Perform web search using brave search api
+ * ref:- https://api-dashboard.search.brave.com/documentation/services/web-search
+ */
+export async function braveSearch({
+  query,
+  maxResults,
+  signal
+}: {
+  query: string
+  maxResults?: number
+  signal?: AbortSignal
+}) {
+  // check if the tool exist
+  const tool = await db.query.toolIntegrations.findFirst({
+    where: (t, { eq }) => eq(t.key, 'brave')
+  })
+
+  // validate tool exist
+  if (!tool) throw new Error('Brave search tool not found.')
+  if (tool.hidden || !tool.enabled || !tool.apiKey)
+    throw new Error('Brave search tool is disabled or hidden.')
+
+  // decrypt api key
+  const apiKey = decryptText(tool.apiKey)
+  // in case api key is not decrypted throw error
+  if (!apiKey) {
+    throw new Error('Failed to read Brave API key.')
+  }
+
+  try {
+    // make api call
+    const res = await axios.get<BraveWebSearchResponse>(
+      'https://api.search.brave.com/res/v1/web/search',
+      {
+        params: {
+          q: query,
+          count: maxResults ?? tool.config?.maxResults ?? DEFAULT_MAX_SEARCH_RESULTS
+        } satisfies BraveWebSearchRequest,
+        headers: {
+          Accept: 'application/json',
+          'X-Subscription-Token': apiKey
+        },
+        signal: signal
+      }
+    )
+    // extract the result
+    const items = Array.isArray(res.data?.web?.results) ? res.data.web.results : []
+    return items
+      .map((item): SearchResult | null => {
+        const title = item.title?.trim()
+        if (!item.url || !title) return null
+
+        return {
+          title,
+          url: item.url,
+          snippet: item.description ?? item.extra_snippets?.[0],
+          source: 'brave'
+        }
+      })
+      .filter((item): item is SearchResult => item !== null)
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(`Brave web search failed (HTTP ${error.message ?? 'network error'}).`)
+    }
+    throw new Error('Something went wrong while searching using brave.')
+  }
+}
+
+/**
+ * Perform web search using exa search api
+ * ref:- https://exa.ai/docs/reference/search
+ */
+export async function ExaSearch({
+  query,
+  maxResults,
+  signal
+}: {
+  query: string
+  maxResults?: number
+  signal?: AbortSignal
+}) {
+  // check if the tool exist
+  const tool = await db.query.toolIntegrations.findFirst({
+    where: (t, { eq }) => eq(t.key, 'exa')
+  })
+
+  // validate tool exist
+  if (!tool) throw new Error('Exa search tool not found.')
+  if (tool.hidden || !tool.enabled || !tool.apiKey)
+    throw new Error('Exa search tool is disabled or hidden.')
+
+  // decrypt api key
+  const apiKey = decryptText(tool.apiKey)
+  // in case api key is not decrypted throw error
+  if (!apiKey) {
+    throw new Error('Failed to read Exa API key.')
+  }
+
+  try {
+    // make api call
+    const res = await axios.post<
+      ExaWebSearchResponse,
+      AxiosResponse<ExaWebSearchResponse>,
+      ExaWebSearchRequest
+    >(
+      'https://api.exa.ai/search',
+      {
+        query: query,
+        numResults: maxResults ?? tool.config?.maxResults ?? DEFAULT_MAX_SEARCH_RESULTS,
+        type: tool.config?.exaType ?? 'auto',
+        contents: {
+          highlights: true // returns `item.highlights[]` for `snippet` only the most relevant short excerpts/sentences from each page that match
+        }
+      },
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey
+        },
+        signal: signal
+      }
+    )
+    // extract the result
+    const items = Array.isArray(res.data?.results) ? res.data.results : []
+    return items
+      .map((item): SearchResult | null => {
+        const title = item.title?.trim()
+        if (!item.url || !title) return null
+
+        return {
+          title,
+          url: item.url,
+          snippet: item.highlights?.[0] ?? item.summary ?? item.text,
+          source: 'exa'
+        }
+      })
+      .filter((item): item is SearchResult => item !== null)
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(`Exa web search failed (HTTP ${error.message ?? 'network error'}).`)
+    }
+    throw new Error('Something went wrong while searching using exa.')
+  }
+}
+
+// export adapters ----------------
+export const nanoGptSearchAdapter: SearchAdapter = {
+  id: 'nano-gpt',
+  search: (request, signal) => nanoGptSearch({ ...request, signal })
+}
+
+export const braveSearchAdapter: SearchAdapter = {
+  id: 'brave',
+  search: (request, signal) => braveSearch({ ...request, signal })
+}
+
+export const exaSearchAdapter: SearchAdapter = {
+  id: 'exa',
+  search: (request, signal) => ExaSearch({ ...request, signal })
+}
