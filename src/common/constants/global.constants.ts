@@ -330,7 +330,10 @@ export const SELF_ONLY_SEARCH_PROVIDERS = new Set([
   'google',
   'google-vertex',
   'groq',
-  'vercel'
+  'vercel',
+  'openrouter',
+  'anthropic',
+  'mistral'
 ] as const)
 
 // works with all the providers (this also container search tool listing eg brave , exa )

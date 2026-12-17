@@ -258,6 +258,11 @@ function DisplayDetails({ data, onEdit }: { data: ToolIntegrationItem; onEdit: (
 
             <Switch
               className="shrink-0"
+              aria-label={
+                data.enabled
+                  ? `Disable ${data.name ?? data.key}`
+                  : `Enable ${data.name ?? data.key}`
+              }
               checked={!!data.enabled}
               disabled={isPending}
               onCheckedChange={handleSwitchChange}
@@ -267,6 +272,7 @@ function DisplayDetails({ data, onEdit }: { data: ToolIntegrationItem; onEdit: (
               <Button
                 size="icon-sm"
                 variant="ghost"
+                aria-label={`Edit ${data.name ?? data.key}`}
                 className="text-muted-foreground hover:text-foreground active:scale-95 p-2"
                 onClick={onEdit}
               >
@@ -285,6 +291,7 @@ function DisplayDetails({ data, onEdit }: { data: ToolIntegrationItem; onEdit: (
                 href={data.siteUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label={`Open ${data.name ?? data.key} dashboard`}
                 className="text-muted-foreground hover:text-foreground"
               >
                 <ExternalLink className="size-4" strokeWidth={2.5} />

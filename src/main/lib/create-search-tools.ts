@@ -7,7 +7,6 @@ import { tool, Tool } from 'ai'
 import z from 'zod'
 import {
   DEFAULT_SEARCH_TIMEOUT,
-  DEFAULT_MAX_SEARCH_RESULTS,
   DEFAULT_MAX_SNIPPET_LENGTH
 } from '../constants/config.constants'
 
@@ -34,7 +33,7 @@ export type SearchAdapter = {
  */
 export function createExternalSearchTool(
   adaptor: SearchAdapter,
-  defaultMaxResults = DEFAULT_MAX_SEARCH_RESULTS
+  defaultMaxResults?: number
 ): Tool<{ query: string }, SearchResult[] | string> {
   const today = new Date().toISOString().split('T')[0]
 

@@ -1,5 +1,6 @@
 import axios, { AxiosResponse } from 'axios'
 import { decryptText } from '../../common/utils/encryption.util'
+import { DEFAULT_MAX_SEARCH_RESULTS } from '../constants/config.constants'
 import db from '../db'
 import { SearchAdapter, SearchResult } from './create-search-tools'
 
@@ -149,7 +150,7 @@ type ExaWebSearchResponse = {
  */
 export async function nanoGptSearch({
   query,
-  maxResults = 5,
+  maxResults = DEFAULT_MAX_SEARCH_RESULTS,
   signal
 }: {
   query: string
@@ -246,7 +247,7 @@ export async function braveSearch({
   const apiKey = decryptText(tool.apiKey)
   // in case api key is not decrypted throw error
   if (!apiKey) {
-    throw new Error('Failed to read Exa API key.')
+    throw new Error('Failed to read Brave API key.')
   }
 
   try {
@@ -256,7 +257,7 @@ export async function braveSearch({
       {
         params: {
           q: query,
-          count: maxResults ?? tool.config?.maxResults ?? 5
+          count: maxResults ?? tool.config?.maxResults ?? DEFAULT_MAX_SEARCH_RESULTS
         } satisfies BraveWebSearchRequest,
         headers: {
           Accept: 'application/json',
@@ -328,8 +329,8 @@ export async function ExaSearch({
       'https://api.exa.ai/search',
       {
         query: query,
-        numResults: maxResults ?? tool.config?.maxResults ?? 5,
-        type: 'auto', //default on Exa
+        numResults: maxResults ?? tool.config?.maxResults ?? DEFAULT_MAX_SEARCH_RESULTS,
+        type: tool.config?.exaType ?? 'auto',
         contents: {
           highlights: true // returns `item.highlights[]` for `snippet` only the most relevant short excerpts/sentences from each page that match
         }
