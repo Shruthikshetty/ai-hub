@@ -31,9 +31,6 @@ export const patchToolIntegrationRequestBodySchema = updateToolIntegrationSchema
   .refine((data) => Object.values(data).some((value) => value !== undefined), {
     message: 'At least one field must be provided for update'
   })
-  .refine((data) => Object.values(data).some((value) => value !== undefined), {
-    message: 'At least one field must be provided for update'
-  })
 
 // response schema for patching a single tool integration
 export const patchToolIntegrationResponseSchema = z.object({

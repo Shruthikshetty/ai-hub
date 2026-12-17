@@ -135,6 +135,60 @@ type ExaWebSearchResponse = {
   }
 }
 
+type FirecrawlWebSearchItem = {
+  title?: string
+  description?: string
+  url?: string
+  markdown?: string
+  html?: string
+  rawHtml?: string
+  links?: string[]
+  screenshot?: string
+  metadata?: {
+    title?: string
+    description?: string
+    sourceURL?: string
+    url?: string
+    statusCode?: number
+    error?: string
+  }
+}
+
+type FirecrawlWebSearchResponse = {
+  data?: {
+    web?: FirecrawlWebSearchItem[]
+    news?: Array<
+      FirecrawlWebSearchItem & {
+        snippet?: string
+        date?: string
+        imageUrl?: string
+        position?: number
+      }
+    >
+    images?: Array<{
+      title?: string
+      imageUrl?: string
+      imageWidth?: number
+      imageHeight?: number
+      url?: string
+      position?: number
+    }>
+  }
+  warning?: string
+  id?: string
+  creditsUsed?: number
+}
+
+type FirecrawlWebSearchRequest = {
+  query: string
+  limit?: number
+  sources?: Array<'web' | 'news' | 'images'>
+  scrapeOptions?: {
+    formats?: Array<'markdown' | 'html' | 'rawHtml' | 'links' | 'screenshot'>
+    onlyMainContent?: boolean
+  }
+}
+
 // utils --------------------------
 
 /**
@@ -366,6 +420,81 @@ export async function ExaSearch({
   }
 }
 
+/**
+ * perform web search using firecrawl
+ * ref:- https://docs.firecrawl.dev/api-reference/endpoint/search
+ */
+
+export async function firecrawlSearch({
+  query,
+  maxResults,
+  signal
+}: {
+  query: string
+  maxResults?: number
+  signal?: AbortSignal
+}) {
+  // get the tool from the db
+  const tool = await db.query.toolIntegrations.findFirst({
+    where: (t, { eq }) => eq(t.key, 'firecrawl')
+  })
+  // validate tool exist
+  if (!tool) throw new Error('Firecrawl search tool not found.')
+  if (tool.hidden || !tool.enabled || !tool.apiKey)
+    throw new Error('Firecrawl search tool is disabled or hidden.')
+
+  // decrypt api key
+  const apiKey = decryptText(tool.apiKey)
+  // in case api key is not decrypted throw error
+  if (!apiKey) {
+    throw new Error('Failed to read firecrawl API key.')
+  }
+
+  try {
+    // make api call
+    const res = await axios.post<
+      FirecrawlWebSearchResponse,
+      AxiosResponse<FirecrawlWebSearchResponse>,
+      FirecrawlWebSearchRequest
+    >(
+      'https://api.firecrawl.dev/v2/search',
+      {
+        query,
+        limit: maxResults ?? tool.config?.maxResults ?? DEFAULT_MAX_SEARCH_RESULTS,
+        sources: ['web']
+      },
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`
+        },
+        signal
+      }
+    )
+
+    // extract the result
+    const items = Array.isArray(res.data?.data?.web) ? res.data.data.web : []
+    return items
+      .map((item): SearchResult | null => {
+        const title = item.title?.trim()
+        if (!item.url || !title) return null
+
+        return {
+          title,
+          url: item.url,
+          snippet: item.description ?? item.metadata?.description ?? item.markdown,
+          source: 'firecrawl'
+        }
+      })
+      .filter((item): item is SearchResult => item !== null)
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(`Firecrawl web search failed (HTTP ${error.message ?? 'network error'}).`)
+    }
+    throw new Error('Something went wrong while searching using firecrawl.')
+  }
+}
+
 // export adapters ----------------
 export const nanoGptSearchAdapter: SearchAdapter = {
   id: 'nano-gpt',
@@ -380,4 +509,9 @@ export const braveSearchAdapter: SearchAdapter = {
 export const exaSearchAdapter: SearchAdapter = {
   id: 'exa',
   search: (request, signal) => ExaSearch({ ...request, signal })
+}
+
+export const firecrawlSearchAdapter: SearchAdapter = {
+  id: 'firecrawl',
+  search: (request, signal) => firecrawlSearch({ ...request, signal })
 }
