@@ -14,24 +14,24 @@ This document tracks the capabilities of various AI providers integrated into th
 | Open AI          |  ✓   |      ✓       |   ✓   |   X   |  ✓  |     ✓      |
 | Ollama           |  ✓   |      ✓       |   X   |   X   |  X  |     X      |
 | Open Router      |  ✓   |      ✓       |   ✓   |   X   |  ✓  |     ✓      |
-| Google AI Studio |  ✓   |      ✓       |       |   X   |     |            |
+| Google AI Studio |  ✓   |      ✓       |       |   X   |     |     ✓      |
 | Google Vertex AI |  ✓   |      ✓       |   ✓   |   X   |  ✓  |     ✓      |
-| AI Gateway       |  ✓   |      ✓       |   ✓   |       |     |            |
+| AI Gateway       |  ✓   |      ✓       |   ✓   |       |     |     ✓      |
 | Groq             |  ✓   |      ✓       |   X   |   X   |     |     !      |
-| Hugging Face     |  ✓   |              |       |       |     |            |
+| Hugging Face     |  ✓   |              |       |       |     |     X      |
 | xAI              |  ✓   |      ✓       |   ✓   |   ✓   |  ✓  |     ✓      |
-| Together AI      |      |              |       |       |     |            |
-| Fireworks AI     |  ✓   |      ✓       |   X   |   X   |  X  |            |
-| LM Studio        |  ✓   |              |       |       |     |            |
-| Mistral          |  ✓   |              |   X   |   X   |     |            |
-| Cerebras         |  ✓   |              |       |       |     |            |
-| ElevenLabs       |  X   |      X       |   X   |   X   |  ✓  |            |
-| Nvidia NIM       |  ✓   |              |       |       |     |            |
-| Cohere           |  ✓   |              |       |       |     |            |
+| Together AI      |      |              |       |       |     |     X      |
+| Fireworks AI     |  ✓   |      ✓       |   X   |   X   |  X  |     X      |
+| LM Studio        |  ✓   |              |       |       |     |     X      |
+| Mistral          |  ✓   |              |   X   |   X   |     |     ✓      |
+| Cerebras         |  ✓   |              |       |       |     |     X      |
+| ElevenLabs       |  X   |      X       |   X   |   X   |  ✓  |     X      |
+| Nvidia NIM       |  ✓   |              |       |       |     |     X      |
+| Cohere           |  ✓   |              |       |       |     |     X      |
 | Alibaba          |  ✓   |      ✓       |   ✓   |   X   |  X  |     X      |
 | Poe              |  !   |              |   X   |   X   |  X  |     X      |
 | Ninja Chat       |  ✓   |      ✓       |   ✓   |   X   |  X  |     X      |
 | Open Code        |  ✓   |      ✓       |   X   |   X   |  X  |     X      |
-| Anthropic        |  ✓   |      ✓       |   X   |   X   |  X  |            |
-| nokeep           |  ✓   |              |   ✓   |   X   |  X  |            |
-| nano gpt         |  ✓   |      ✓       |   ✓   |   X   |  X  |            |
+| Anthropic        |  ✓   |      ✓       |   X   |   X   |  X  |     ✓      |
+| nokeep           |  ✓   |              |   ✓   |   X   |  X  |     X      |
+| nano gpt         |  ✓   |      ✓       |   ✓   |   X   |  X  |     ✓      |
