@@ -341,7 +341,8 @@ export const UNIVERSAL_SEARCH_PROVIDERS = new Set([
   'nano-gpt',
   'brave',
   'exa',
-  'firecrawl'
+  'firecrawl',
+  'ninjachat'
 ] as const)
 
 export const PROVIDERS_WITH_SEARCH_TOOL = new Set<string>([

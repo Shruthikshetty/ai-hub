@@ -189,6 +189,37 @@ type FirecrawlWebSearchRequest = {
   }
 }
 
+type NinjaChatWebSearchRequest = {
+  query: string
+  group?: 'web' | 'news'
+  search_depth?: 'basic' | 'advanced'
+  include_answer?: boolean
+  max_results?: number // 1 <= x <= 20
+  topic?: 'general' | 'news' | 'finance' | 'general' // default general
+}
+
+type NinjaChatWebSearchSource = {
+  url?: string
+  title?: string
+  content?: string
+  published_date?: string
+}
+
+type NinjaChatWebSearchResponse = {
+  object?: string
+  query?: string
+  answer?: string
+  sources?: NinjaChatWebSearchSource[]
+  images?: {
+    url?: string
+    description?: string
+  }[]
+  follow_up_questions?: string[]
+  provider?: string
+  cost_usd?: number
+  request_id?: string
+}
+
 // utils --------------------------
 
 /**
@@ -424,7 +455,6 @@ export async function ExaSearch({
  * perform web search using firecrawl
  * ref:- https://docs.firecrawl.dev/api-reference/endpoint/search
  */
-
 export async function firecrawlSearch({
   query,
   maxResults,
@@ -495,6 +525,83 @@ export async function firecrawlSearch({
   }
 }
 
+/**
+ * perform web search using ninja chat ai
+ * ref:- https://docs.ninjachat.ai/api-reference/search-the-web
+ */
+export async function ninjaChatSearch({
+  query,
+  maxResults,
+  signal
+}: {
+  query: string
+  maxResults?: number
+  signal?: AbortSignal
+}) {
+  const providerDetails = await db.query.providers.findFirst({
+    // get the provider details from db
+    where: (providers, { eq }) => eq(providers.provider, 'ninjachat')
+  })
+
+  // if disabled or missing api key throw error
+  if (!providerDetails?.enabled || !providerDetails.apiKey) {
+    throw new Error('Ninja Chat provider is not enabled or missing an API key.')
+  }
+
+  // decrypt api key
+  const apiKey = decryptText(providerDetails.apiKey)
+  // in case api key is not decrypted throw error
+  if (!apiKey) {
+    throw new Error('Failed to read ninjachat API key.')
+  }
+
+  try {
+    // fetch the result using the web search url
+    const res = await axios.post<
+      NinjaChatWebSearchResponse,
+      AxiosResponse<NinjaChatWebSearchResponse>,
+      NinjaChatWebSearchRequest
+    >(
+      'https://www.ninjachat.ai/api/v1/search',
+      {
+        query,
+        max_results: maxResults,
+        search_depth: 'basic'
+      },
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`
+        },
+        signal: signal
+      }
+    )
+
+    // get the search items from response
+    const items = Array.isArray(res.data?.sources) ? res.data.sources : []
+
+    // return the results
+    return items
+      .map((item): SearchResult | null => {
+        const title = item.title?.trim()
+        if (!item.url || !title) return null
+
+        return {
+          title,
+          url: item.url,
+          snippet: item.content,
+          source: 'ninjachat'
+        }
+      })
+      .filter((item): item is SearchResult => item !== null) // filter out any invalid items
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(`Ninja Chat web search failed (HTTP ${error.message ?? 'network error'}).`)
+    }
+    throw new Error('Something went wrong while searching using nano-gpt.')
+  }
+}
+
 // export adapters ----------------
 export const nanoGptSearchAdapter: SearchAdapter = {
   id: 'nano-gpt',
@@ -514,4 +621,9 @@ export const exaSearchAdapter: SearchAdapter = {
 export const firecrawlSearchAdapter: SearchAdapter = {
   id: 'firecrawl',
   search: (request, signal) => firecrawlSearch({ ...request, signal })
+}
+
+export const ninjaChatSearchAdapter: SearchAdapter = {
+  id: 'ninjachat',
+  search: (request, signal) => ninjaChatSearch({ ...request, signal })
 }
