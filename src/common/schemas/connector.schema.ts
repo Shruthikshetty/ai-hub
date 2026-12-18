@@ -23,7 +23,7 @@ export const createConnectorResponseSchema = z.object({
 // response schema for deleting a connector
 export const deleteConnectorResponseSchema = z.object({
   success: z.boolean(),
-  data: connectorSelectSchema.optional(),
+  data: connectorSelectSchema,
   message: z.string().optional()
 })
 

@@ -5,6 +5,7 @@ import createApp from '../../lib/create-app'
 import router from '../connector/connector.index'
 import { assertHasData } from '../../test/test-utils'
 import { TEST_DATA } from '../../test/test-data'
+import * as HTTP_STATUS_CODES from '../../constants/http-status-codes.constants'
 
 describe('connector route ', () => {
   beforeAll(async () => {
@@ -75,13 +76,50 @@ describe('connector route ', () => {
         json: updateData
       })
 
-      expect(res.status).toBe(200)
+      expect(res.status).toBe(HTTP_STATUS_CODES.OK)
       // get json res
       const result = await res.json()
       // expect to have data in result
       assertHasData(result)
       // expect data to have these properties
       expect(result.data).toEqual(expect.objectContaining(updateData))
+    })
+
+    it('should be able to delete a connector DELETE', async () => {
+      // create client
+      const client = testClient(createApp().route('/', router))
+
+      // add a new connector
+      const newData = {
+        name: 'test2',
+        displayName: 'Test2',
+        description: 'let us chat2',
+        botToken: 'test-bot-token2',
+        modelId: 'gpt-4o-mini2',
+        provider: 'openai',
+        allowedUsers: ['1235']
+      }
+      const resAddConnector = await client.connector.$post({
+        json: newData
+      })
+      // get json res
+      const resultAddConnector = await resAddConnector.json()
+      // expect to have data in result
+      assertHasData(resultAddConnector)
+
+      // make a delete request to delete a connector
+      const res = await client.connector[':name'].$delete({
+        param: { name: newData.name }
+      })
+
+      // expect status code 200
+      expect(res.status).toBe(HTTP_STATUS_CODES.OK)
+      // get json res
+      const result = await res.json()
+      // expect to have data in result
+      assertHasData(result)
+      // expect data to have these properties
+      expect(result.data).toEqual(expect.objectContaining({ name: newData.name }))
     })
   })
 })
