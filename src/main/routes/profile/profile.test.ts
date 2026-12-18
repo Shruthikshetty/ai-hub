@@ -1,37 +1,31 @@
-import { execSync } from 'child_process'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import db from '../../db'
-import { users } from '../../db/schema'
 import router from './profile.index'
 import createApp from '../../lib/create-app'
-import { sql } from 'drizzle-orm'
 import { testClient } from 'hono/testing'
 import * as HTTP_STATUS_CODES from '../../constants/http-status-codes.constants'
 import { assertHasData } from '../../test/test-utils'
+import {
+  cleanUpTables,
+  DEFAULT_TEST_USER,
+  insertDefaultUser,
+  pushTestSchema
+} from '../../test/db-utils'
 
 describe('profile routes', () => {
   beforeAll(async () => {
-    execSync('drizzle-kit push')
-
+    pushTestSchema()
     // add user data
-    await db.insert(users).values({
-      name: 'John Doe',
-      age: 22,
-      city: 'New York',
-      email: 'test@gmail.com'
-    })
+    await insertDefaultUser()
   })
 
   afterAll(async () => {
     //clean up db
     const tableNames = ['users']
     // drop all tables
-    for (const table of tableNames) {
-      await db.run(sql.raw(`DELETE FROM ${table}`))
-    }
+    await cleanUpTables(tableNames)
   })
 
-  it('should be able to fetch the user data', async () => {
+  it('should be able to fetch the user data GET', async () => {
     const client = testClient(createApp().route('/', router))
 
     const response = await client.profile.$get()
@@ -45,14 +39,7 @@ describe('profile routes', () => {
     assertHasData(result)
 
     // expect data to have these properties
-    expect(result.data).toEqual(
-      expect.objectContaining({
-        name: 'John Doe',
-        age: 22,
-        city: 'New York',
-        email: 'test@gmail.com'
-      })
-    )
+    expect(result.data).toEqual(expect.objectContaining(DEFAULT_TEST_USER))
   })
 
   it('should be able to update the data, profile PATCH', async () => {
