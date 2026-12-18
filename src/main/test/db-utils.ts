@@ -2,7 +2,7 @@
 
 import { execSync } from 'child_process'
 import db from '../db'
-import { users, UserPatchSchema, providers } from '../db/schema'
+import { users, UserPatchSchema, providers, ProviderPatchSchema } from '../db/schema'
 import { sql } from 'drizzle-orm'
 import { TEST_DATA } from './test-data'
 
