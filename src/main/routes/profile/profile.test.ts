@@ -4,12 +4,8 @@ import createApp from '../../lib/create-app'
 import { testClient } from 'hono/testing'
 import * as HTTP_STATUS_CODES from '../../constants/http-status-codes.constants'
 import { assertHasData } from '../../test/test-utils'
-import {
-  cleanUpTables,
-  DEFAULT_TEST_USER,
-  insertDefaultUser,
-  pushTestSchema
-} from '../../test/db-utils'
+import { cleanUpTables, insertDefaultUser, pushTestSchema } from '../../test/db-utils'
+import { TEST_DATA } from '../../test/test-data'
 
 describe('profile routes', () => {
   beforeAll(async () => {
@@ -40,7 +36,7 @@ describe('profile routes', () => {
       assertHasData(result)
 
       // expect data to have these properties
-      expect(result.data).toEqual(expect.objectContaining(DEFAULT_TEST_USER))
+      expect(result.data).toEqual(expect.objectContaining(TEST_DATA.user))
     })
 
     it('should be able to update the data, profile PATCH', async () => {

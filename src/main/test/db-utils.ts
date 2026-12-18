@@ -2,15 +2,9 @@
 
 import { execSync } from 'child_process'
 import db from '../db'
-import { users, UserPatchSchema } from '../db/schema'
+import { users, UserPatchSchema, providers } from '../db/schema'
 import { sql } from 'drizzle-orm'
-
-export const DEFAULT_TEST_USER = {
-  name: 'John Doe',
-  age: 22,
-  city: 'New York',
-  email: 'test@gmail.com'
-}
+import { TEST_DATA } from './test-data'
 
 // utils ----------------------------------------
 
@@ -28,12 +22,27 @@ export async function insertDefaultUser(overrides: UserPatchSchema = {}) {
   const [user] = await db
     .insert(users)
     .values({
-      ...DEFAULT_TEST_USER,
+      ...TEST_DATA.user,
       ...overrides
     })
     .returning()
 
   return user
+}
+
+/**
+ * insert a default provider for tests, with optional field overrides
+ */
+export async function insertDefaultProvider(overrides: ProviderPatchSchema = {}) {
+  const [provider] = await db
+    .insert(providers)
+    .values({
+      ...TEST_DATA.provider,
+      ...overrides
+    })
+    .returning()
+
+  return provider
 }
 
 /**
