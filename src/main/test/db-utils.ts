@@ -1,19 +1,18 @@
 // database setup, seeding, and cleanup helpers
 
-import { execSync } from 'child_process'
 import db from '../db'
-import { users, UserPatchSchema, providers, ProviderPatchSchema } from '../db/schema'
+import {
+  users,
+  UserPatchSchema,
+  providers,
+  ProviderPatchSchema,
+  connectors,
+  ConnectorCreateSchema
+} from '../db/schema'
 import { sql } from 'drizzle-orm'
 import { TEST_DATA } from './test-data'
 
 // utils ----------------------------------------
-
-/**
- * push the schema to the test database
- */
-export function pushTestSchema() {
-  execSync('drizzle-kit push')
-}
 
 /**
  * insert a default user for tests, with optional field overrides
@@ -43,6 +42,21 @@ export async function insertDefaultProvider(overrides: ProviderPatchSchema = {})
     .returning()
 
   return provider
+}
+
+/**
+ * insert a default connector for tests, with optional field overrides
+ */
+export async function insertDefaultConnector(overrides: Partial<ConnectorCreateSchema> = {}) {
+  const [connector] = await db
+    .insert(connectors)
+    .values({
+      ...TEST_DATA.connector,
+      ...overrides
+    })
+    .returning()
+
+  return connector
 }
 
 /**

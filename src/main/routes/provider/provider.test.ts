@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { cleanUpTables, insertDefaultProvider, pushTestSchema } from '../../test/db-utils'
+import { cleanUpTables, insertDefaultProvider } from '../../test/db-utils'
 import { testClient } from 'hono/testing'
 import createApp from '../../lib/create-app'
 import router from '../provider/provider.index'
@@ -9,7 +9,6 @@ import { TEST_DATA } from '../../test/test-data'
 
 describe('provider routes', () => {
   beforeAll(async () => {
-    pushTestSchema()
     // add provider data
     await insertDefaultProvider()
   })

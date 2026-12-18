@@ -20,8 +20,19 @@ const DEFAULT_TEST_PROVIDER = {
   description: 'Open AI provider models'
 }
 
+const DEFAULT_TEST_CONNECTOR = {
+  name: 'telegram',
+  displayName: 'Telegram',
+  description: 'Let allowed Telegram users chat with your assistant through a bot.',
+  botToken: 'test-bot-token',
+  modelId: 'gpt-4o-mini',
+  provider: 'openai',
+  allowedUsers: []
+}
+
 // export all the aggregated test data
 export const TEST_DATA = {
   user: DEFAULT_TEST_USER,
-  provider: DEFAULT_TEST_PROVIDER
+  provider: DEFAULT_TEST_PROVIDER,
+  connector: DEFAULT_TEST_CONNECTOR
 }

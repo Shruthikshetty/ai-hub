@@ -4,12 +4,11 @@ import createApp from '../../lib/create-app'
 import { testClient } from 'hono/testing'
 import * as HTTP_STATUS_CODES from '../../constants/http-status-codes.constants'
 import { assertHasData } from '../../test/test-utils'
-import { cleanUpTables, insertDefaultUser, pushTestSchema } from '../../test/db-utils'
+import { cleanUpTables, insertDefaultUser } from '../../test/db-utils'
 import { TEST_DATA } from '../../test/test-data'
 
 describe('profile routes', () => {
   beforeAll(async () => {
-    pushTestSchema()
     // add user data
     await insertDefaultUser()
   })
