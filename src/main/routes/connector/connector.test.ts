@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { cleanUpTables, insertDefaultConnector } from '../../test/db-utils'
 import { testClient } from 'hono/testing'
 import createApp from '../../lib/create-app'
@@ -6,6 +6,7 @@ import router from '../connector/connector.index'
 import { assertHasData } from '../../test/test-utils'
 import { TEST_DATA } from '../../test/test-data'
 import * as HTTP_STATUS_CODES from '../../constants/http-status-codes.constants'
+import { CONNECTOR_SERVICES } from '../../constants/config.constants'
 
 describe('connector route ', () => {
   beforeAll(async () => {
@@ -18,6 +19,10 @@ describe('connector route ', () => {
     const tableNames = ['connectors']
     // drop all tables
     await cleanUpTables(tableNames)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
   })
 
   describe('Success case 200/201', () => {
@@ -121,5 +126,53 @@ describe('connector route ', () => {
       // expect data to have these properties
       expect(result.data).toEqual(expect.objectContaining({ name: newData.name }))
     })
+
+    it('should be able to start a connector successful POST /:name/start', async () => {
+      // create client
+      const client = testClient(createApp().route('/', router))
+
+      // mock the telegram start service
+      const spyOnTelegramStart = vi
+        .spyOn(CONNECTOR_SERVICES['telegram'], 'start')
+        .mockResolvedValue({
+          botUsername: 'telegram bot new'
+        })
+
+      // make the post request to start the service
+      const res = await client.connector[':name'].start.$post({ param: { name: 'telegram' } })
+      // expect success
+      expect(res.status).toBe(HTTP_STATUS_CODES.OK)
+      // get json res
+      const result = await res.json()
+      // expect to have data in result
+      assertHasData(result)
+      // expect success to be true
+      expect(result.success).toBe(true)
+      expect(result.data).toEqual(
+        expect.objectContaining({ botUsername: 'telegram bot new', isRunning: true })
+      )
+      expect(spyOnTelegramStart).toHaveBeenCalledOnce()
+    })
+  })
+
+  it('should be able to stop a connector successful POST /:name/stop', async () => {
+    // create client
+    const client = testClient(createApp().route('/', router))
+
+    // mock the telegram stop service
+    const spyOnTelegramStop = vi.spyOn(CONNECTOR_SERVICES['telegram'], 'stop').mockResolvedValue()
+
+    // make the post request to stop the service
+    const res = await client.connector[':name'].stop.$post({ param: { name: 'telegram' } })
+    // expect success
+    expect(res.status).toBe(HTTP_STATUS_CODES.OK)
+    // get json res
+    const result = await res.json()
+    // expect to have data in result
+    assertHasData(result)
+    // expect success to be true
+    expect(result.success).toBe(true)
+    expect(result.data).toEqual(expect.objectContaining({ name: 'telegram', isRunning: false }))
+    expect(spyOnTelegramStop).toHaveBeenCalledOnce()
   })
 })
