@@ -18,12 +18,17 @@ export function setup() {
 
   // get env variables
   const parsedEnv = parse(fs.readFileSync(envTestPath, 'utf-8'))
-  const testDatabaseUrl = parsedEnv?.DATABASE_URL?.trim()
+  const testDatabaseUrl = parsedEnv.DATABASE_URL?.trim()
+
+  //check if database url is defined
+  if (!testDatabaseUrl) {
+    throw new Error('DATABASE_URL is missing in .env.test.')
+  }
 
   execSync('drizzle-kit push', {
     env: {
       ...process.env,
-      DATABASE_URL: testDatabaseUrl ?? 'file:test.db'
+      DATABASE_URL: testDatabaseUrl
     }
   }) // push test schema
 }
