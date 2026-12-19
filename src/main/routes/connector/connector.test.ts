@@ -76,8 +76,8 @@ describe('connector route ', () => {
         provider: 'openai'
       }
       // make a patch request to update a connector
-      const res = await client.connector[':id'].$patch({
-        param: { id: 'telegram' },
+      const res = await client.connector[':name'].$patch({
+        param: { name: 'telegram' },
         json: updateData
       })
 

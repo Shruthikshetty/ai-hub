@@ -598,7 +598,7 @@ export async function ninjaChatSearch({
     if (axios.isAxiosError(error)) {
       throw new Error(`Ninja Chat web search failed (HTTP ${error.message ?? 'network error'}).`)
     }
-    throw new Error('Something went wrong while searching using nano-gpt.')
+    throw new Error('Something went wrong while searching using ninjachat.')
   }
 }
 
