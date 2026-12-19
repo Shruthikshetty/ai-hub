@@ -25,6 +25,18 @@ export function setup() {
     throw new Error('DATABASE_URL is missing in .env.test.')
   }
 
+  // reject dev database
+  if (testDatabaseUrl.endsWith('dev.db')) {
+    throw new Error('DATABASE_URL in .env.test must not point to dev.db.')
+  }
+
+  // reject inherited DATABASE_URL that doesn't match .env.test , this can happen if set by terminal
+  if (process.env.DATABASE_URL && process.env.DATABASE_URL !== testDatabaseUrl) {
+    throw new Error(
+      `process.env.DATABASE_URL (${process.env.DATABASE_URL}) does not match .env.test (${testDatabaseUrl}).`
+    )
+  }
+
   execSync('drizzle-kit push', {
     env: {
       ...process.env,
