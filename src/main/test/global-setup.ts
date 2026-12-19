@@ -1,4 +1,5 @@
 import { execSync } from 'child_process'
+import { parse } from 'dotenv'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -15,5 +16,14 @@ export function setup() {
     )
   }
 
-  execSync('drizzle-kit push') // push test schema
+  // get env variables
+  const parsedEnv = parse(fs.readFileSync(envTestPath, 'utf-8'))
+  const testDatabaseUrl = parsedEnv?.DATABASE_URL?.trim()
+
+  execSync('drizzle-kit push', {
+    env: {
+      ...process.env,
+      DATABASE_URL: testDatabaseUrl ?? 'file:test.db'
+    }
+  }) // push test schema
 }
