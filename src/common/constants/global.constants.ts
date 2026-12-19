@@ -342,7 +342,8 @@ export const UNIVERSAL_SEARCH_PROVIDERS = new Set([
   'brave',
   'exa',
   'firecrawl',
-  'ninjachat'
+  'ninjachat',
+  'searxng'
 ] as const)
 
 export const PROVIDERS_WITH_SEARCH_TOOL = new Set<string>([
@@ -350,7 +351,7 @@ export const PROVIDERS_WITH_SEARCH_TOOL = new Set<string>([
   ...UNIVERSAL_SEARCH_PROVIDERS
 ])
 
-export const TOOL_INTEGRATION_KEYS = ['brave', 'exa', 'firecrawl'] as const
+export const TOOL_INTEGRATION_KEYS = ['brave', 'exa', 'firecrawl', 'searxng'] as const
 export const EXA_SEARCH_TYPES = ['auto', 'neural', 'keyword'] as const
 
 export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
@@ -361,6 +362,9 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     description: 'Independent web search API powered by brave',
     siteUrl: 'https://api-dashboard.search.brave.com/app/dashboard',
     docsLabel: 'Get Brave API key',
+    serverUrl: null,
+    requiresApiKey: true,
+    requiresUrl: false,
     defaultConfig: { maxResults: 5 }
   },
   {
@@ -370,6 +374,9 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     description: 'Neural and keyword web search API built for AI agents.',
     siteUrl: 'https://dashboard.exa.ai/home',
     docsLabel: 'Get Exa API key',
+    serverUrl: null,
+    requiresApiKey: true,
+    requiresUrl: false,
     defaultConfig: { maxResults: 5, exaType: 'auto' }
   },
   {
@@ -379,6 +386,21 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     description: 'Web search API for AI agents with scraping and crawling capabilities.',
     siteUrl: 'https://www.firecrawl.dev/app',
     docsLabel: 'Get Firecrawl API key',
+    serverUrl: null,
+    requiresApiKey: true,
+    requiresUrl: false,
+    defaultConfig: { maxResults: 5 }
+  },
+  {
+    key: 'searxng',
+    name: 'SearXNG',
+    category: 'search',
+    description: 'Privacy-respecting self-hosted metasearch engine.',
+    siteUrl: 'https://docs.searxng.org',
+    docsLabel: 'SearXNG Docs',
+    serverUrl: null,
+    requiresApiKey: false,
+    requiresUrl: true,
     defaultConfig: { maxResults: 5 }
   }
 ] as const

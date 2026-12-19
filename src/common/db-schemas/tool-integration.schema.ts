@@ -12,11 +12,14 @@ export interface ToolIntegrationConfig {
 // table --------
 export const toolIntegrations = sqliteTable('tool_integrations', {
   id: integer('id').primaryKey({ autoIncrement: true }),
-  key: text('key').notNull().unique(), // 'brave' | 'exa'
+  key: text('key').notNull().unique(), // 'brave' | 'exa' | 'firecrawl' | 'searxng'
   name: text('name'),
   category: text('category').notNull().default('search'),
   description: text('description'),
   siteUrl: text('site_url'),
+  serverUrl: text('server_url'),
+  requiresApiKey: integer('requires_api_key', { mode: 'boolean' }).notNull().default(true),
+  requiresUrl: integer('requires_url', { mode: 'boolean' }).notNull().default(false),
   apiKey: text('api_key'), // encrypted via encryptText()
   enabled: integer('enabled', { mode: 'boolean' }).notNull().default(false),
   hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
