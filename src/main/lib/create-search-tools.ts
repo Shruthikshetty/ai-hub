@@ -5,10 +5,7 @@
 
 import { tool, Tool } from 'ai'
 import z from 'zod'
-import {
-  DEFAULT_SEARCH_TIMEOUT,
-  DEFAULT_MAX_SNIPPET_LENGTH
-} from '../constants/config.constants'
+import { DEFAULT_SEARCH_TIMEOUT, DEFAULT_MAX_SNIPPET_LENGTH } from '../constants/config.constants'
 
 // types ----------------
 export type SearchRequest = {

@@ -349,7 +349,8 @@ function DisplayDetails({ data, onEdit }: { data: ToolIntegrationItem; onEdit: (
           ) : null}
           {data.requiresApiKey ? (
             <p className="text-sm text-muted-foreground">
-              <b>API Key:</b> {data.apiKey ? hiddenText(data.apiKey, 4, 2) : 'No API key configured'}
+              <b>API Key:</b>{' '}
+              {data.apiKey ? hiddenText(data.apiKey, 4, 2) : 'No API key configured'}
             </p>
           ) : null}
         </div>
