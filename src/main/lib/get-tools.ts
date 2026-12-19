@@ -18,13 +18,21 @@ import { AnthropicProvider } from '@ai-sdk/anthropic'
 import { MistralProvider } from '@ai-sdk/mistral'
 import { isSearchProviderCompatible } from '../../common/utils/search-provider.util'
 import { createExternalSearchTool, SearchAdapter } from './create-search-tools'
-import { braveSearchAdapter, nanoGptSearchAdapter, exaSearchAdapter } from './search.adapter'
+import {
+  braveSearchAdapter,
+  nanoGptSearchAdapter,
+  exaSearchAdapter,
+  firecrawlSearchAdapter,
+  ninjaChatSearchAdapter
+} from './search.adapter'
 
 // constants ----------------------
 const EXTERNAL_SEARCH_ADAPTERS: Record<string, SearchAdapter> = {
   'nano-gpt': nanoGptSearchAdapter,
   brave: braveSearchAdapter,
-  exa: exaSearchAdapter
+  exa: exaSearchAdapter,
+  firecrawl: firecrawlSearchAdapter,
+  ninjachat: ninjaChatSearchAdapter
 }
 
 // types ------------------------------

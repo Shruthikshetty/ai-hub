@@ -6,9 +6,9 @@ import { z } from 'zod'
  * currently only api key config allowed @TODO later allow config for custom tools
  */
 export const createToolIntegrationFormValidationSchema = (hasExistingApiKey: boolean) =>
-  patchToolIntegrationRequestBodySchema
-    .pick({
-      apiKey: true
+  z
+    .object({
+      apiKey: patchToolIntegrationRequestBodySchema.shape.apiKey
     })
     .superRefine((data, ctx) => {
       const trimmed = data.apiKey?.trim() ?? ''

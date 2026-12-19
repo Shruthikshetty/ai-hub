@@ -21,6 +21,7 @@ export const fetchConnectors: AppRouteHandler<GetConnectorsRoute> = async (c) =>
     orderBy: [asc(connectors.createdAt)]
   })
 
+  // in case no db found
   // map with the connector services to check if the connector is running
   const data = allConnectors.map((item) => ({
     ...item,
