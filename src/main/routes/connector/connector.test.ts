@@ -153,26 +153,53 @@ describe('connector route ', () => {
       )
       expect(spyOnTelegramStart).toHaveBeenCalledOnce()
     })
+
+    it('should be able to stop a connector successful POST /:name/stop', async () => {
+      // create client
+      const client = testClient(createApp().route('/', router))
+
+      // mock the telegram stop service
+      const spyOnTelegramStop = vi.spyOn(CONNECTOR_SERVICES['telegram'], 'stop').mockResolvedValue()
+
+      // make the post request to stop the service
+      const res = await client.connector[':name'].stop.$post({ param: { name: 'telegram' } })
+      // expect success
+      expect(res.status).toBe(HTTP_STATUS_CODES.OK)
+      // get json res
+      const result = await res.json()
+      // expect to have data in result
+      assertHasData(result)
+      // expect success to be true
+      expect(result.success).toBe(true)
+      expect(result.data).toEqual(expect.objectContaining({ name: 'telegram', isRunning: false }))
+      expect(spyOnTelegramStop).toHaveBeenCalledOnce()
+    })
   })
+  describe('Failure case not found 404', () => {
+    it('should return 404 when connector is not found PATCH /:name', async () => {
+      // create client
+      const client = testClient(createApp().route('/', router))
+      // make a patch request for a non-existent connector
+      const res = await client.connector[':name'].$patch({
+        param: { name: 'nonexistent' },
+        json: {
+          modelId: 'gpt-5.4-mini',
+          provider: 'openai'
+        }
+      })
 
-  it('should be able to stop a connector successful POST /:name/stop', async () => {
-    // create client
-    const client = testClient(createApp().route('/', router))
+      // expect status code 404
+      expect(res.status).toBe(HTTP_STATUS_CODES.NOT_FOUND)
 
-    // mock the telegram stop service
-    const spyOnTelegramStop = vi.spyOn(CONNECTOR_SERVICES['telegram'], 'stop').mockResolvedValue()
-
-    // make the post request to stop the service
-    const res = await client.connector[':name'].stop.$post({ param: { name: 'telegram' } })
-    // expect success
-    expect(res.status).toBe(HTTP_STATUS_CODES.OK)
-    // get json res
-    const result = await res.json()
-    // expect to have data in result
-    assertHasData(result)
-    // expect success to be true
-    expect(result.success).toBe(true)
-    expect(result.data).toEqual(expect.objectContaining({ name: 'telegram', isRunning: false }))
-    expect(spyOnTelegramStop).toHaveBeenCalledOnce()
+      // get json res
+      const result = await res.json()
+      // expect error response
+      expect(result).toEqual(
+        expect.objectContaining({
+          success: false,
+          message: "Connector 'nonexistent' not found"
+        })
+      )
+    })
   })
 })
