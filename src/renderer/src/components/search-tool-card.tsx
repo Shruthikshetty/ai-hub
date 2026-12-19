@@ -55,14 +55,25 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
   // form for updating the tool integration
   const form = useForm({
     defaultValues: {
-      apiKey: data.apiKey ?? ''
+      apiKey: data.apiKey ?? '',
+      serverUrl: data.serverUrl ?? ''
     } as ToolIntegrationFormValidationSchemaType,
-    validators: { onSubmit: createToolIntegrationFormValidationSchema(false) },
+    validators: {
+      onSubmit: createToolIntegrationFormValidationSchema({
+        hasExistingApiKey: Boolean(data.apiKey),
+        requiresApiKey: data.requiresApiKey,
+        requiresUrl: data.requiresUrl
+      })
+    },
     onSubmit: ({ value }) => {
       const trimmedKey = value.apiKey?.trim() ?? ''
+      const trimmedUrl = value.serverUrl?.trim() ?? ''
 
-      // if user hasn't cleared/edited the existing key, nothing to update
-      if (!isKeyEditing) {
+      const hasKeyUpdate = data.requiresApiKey && isKeyEditing && Boolean(trimmedKey)
+      const hasUrlUpdate = data.requiresUrl && trimmedUrl !== (data.serverUrl ?? '')
+
+      // if already enabled and nothing changed, close without making a request
+      if (data.enabled && !hasKeyUpdate && !hasUrlUpdate) {
         onClose()
         return
       }
@@ -72,7 +83,8 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
         {
           id: data.id,
           data: {
-            ...(isKeyEditing && trimmedKey ? { apiKey: trimmedKey } : {}),
+            ...(hasKeyUpdate ? { apiKey: trimmedKey } : {}),
+            ...(data.requiresUrl ? { serverUrl: trimmedUrl } : {}),
             enabled: true
           }
         },
@@ -101,57 +113,85 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
             </Badge>
           </div>
 
-          <form.Field name="apiKey">
-            {(field) => {
-              const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-              return (
-                <Field data-invalid={isInvalid}>
-                  <FieldLabel htmlFor={`tool-${data.id}-${field.name}`}>API Key</FieldLabel>
-                  <div className="flex gap-2">
+          {data.requiresUrl ? (
+            <form.Field name="serverUrl">
+              {(field) => {
+                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+                return (
+                  <Field data-invalid={isInvalid}>
+                    <FieldLabel htmlFor={`tool-${data.id}-${field.name}`}>Server URL</FieldLabel>
                     <Input
                       id={`tool-${data.id}-${field.name}`}
                       name={field.name}
-                      type={isKeyEditing ? 'password' : 'text'}
-                      value={
-                        !isKeyEditing
-                          ? maskedText(field.state.value ?? '')
-                          : (field.state.value ?? '')
-                      }
+                      type="url"
+                      value={field.state.value ?? ''}
                       onBlur={field.handleBlur}
-                      disabled={!isKeyEditing}
                       onChange={(e) => field.handleChange(e.target.value)}
-                      placeholder="Enter API key"
+                      placeholder="https://search.superapps.host"
                     />
-                    {/* show clear button if a prev configured key exist */}
-                    {data.apiKey ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="active:scale-95 sm:min-w-20"
-                        onClick={() => {
-                          if (isKeyEditing) {
-                            setIsKeyEditing(false)
-                            field.handleChange(data.apiKey ?? '')
-                          } else {
-                            setIsKeyEditing(true)
-                            field.handleChange('')
-                          }
-                        }}
-                      >
-                        {isKeyEditing ? 'Reset' : 'Clear'}
-                      </Button>
-                    ) : null}
-                  </div>
-                  <FieldDescription>
-                    {isKeyEditing
-                      ? `Enter the API key used to authenticate requests for ${data.name ?? data.key}.`
-                      : 'API key is encrypted and saved. Click "Clear" to change it.'}
-                  </FieldDescription>
-                  {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                </Field>
-              )
-            }}
-          </form.Field>
+                    <FieldDescription>
+                      Enter the base URL of your {data.name ?? data.key} instance.
+                    </FieldDescription>
+                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                  </Field>
+                )
+              }}
+            </form.Field>
+          ) : null}
+
+          {data.requiresApiKey ? (
+            <form.Field name="apiKey">
+              {(field) => {
+                const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+                return (
+                  <Field data-invalid={isInvalid}>
+                    <FieldLabel htmlFor={`tool-${data.id}-${field.name}`}>API Key</FieldLabel>
+                    <div className="flex gap-2">
+                      <Input
+                        id={`tool-${data.id}-${field.name}`}
+                        name={field.name}
+                        type={isKeyEditing ? 'password' : 'text'}
+                        value={
+                          !isKeyEditing
+                            ? maskedText(field.state.value ?? '')
+                            : (field.state.value ?? '')
+                        }
+                        onBlur={field.handleBlur}
+                        disabled={!isKeyEditing}
+                        onChange={(e) => field.handleChange(e.target.value)}
+                        placeholder="Enter API key"
+                      />
+                      {/* show clear button if a prev configured key exist */}
+                      {data.apiKey ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="active:scale-95 sm:min-w-20"
+                          onClick={() => {
+                            if (isKeyEditing) {
+                              setIsKeyEditing(false)
+                              field.handleChange(data.apiKey ?? '')
+                            } else {
+                              setIsKeyEditing(true)
+                              field.handleChange('')
+                            }
+                          }}
+                        >
+                          {isKeyEditing ? 'Reset' : 'Clear'}
+                        </Button>
+                      ) : null}
+                    </div>
+                    <FieldDescription>
+                      {isKeyEditing
+                        ? `Enter the API key used to authenticate requests for ${data.name ?? data.key}.`
+                        : 'API key is encrypted and saved. Click "Clear" to change it.'}
+                    </FieldDescription>
+                    {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                  </Field>
+                )
+              }}
+            </form.Field>
+          ) : null}
         </FieldGroup>
       </CardContent>
       <CardFooter className="justify-end gap-3">
@@ -202,7 +242,8 @@ function DisplayDetails({ data, onEdit }: { data: ToolIntegrationItem; onEdit: (
       id: data.id,
       data: {
         enabled: false,
-        apiKey: null,
+        ...(data.requiresApiKey ? { apiKey: null } : {}),
+        ...(data.requiresUrl ? { serverUrl: null } : {}),
         hidden: false,
         ...(defaultConfig ? { config: defaultConfig } : {})
       }
@@ -301,9 +342,16 @@ function DisplayDetails({ data, onEdit }: { data: ToolIntegrationItem; onEdit: (
           {data.description ? (
             <p className="text-sm text-muted-foreground pb-2">{data.description}</p>
           ) : null}
-          <p className="text-sm text-muted-foreground">
-            <b>API Key:</b> {data.apiKey ? hiddenText(data.apiKey, 4, 2) : 'No API key configured'}
-          </p>
+          {data.requiresUrl ? (
+            <p className="text-sm text-muted-foreground break-all">
+              <b>Server URL:</b> {data.serverUrl ? data.serverUrl : 'No server URL configured'}
+            </p>
+          ) : null}
+          {data.requiresApiKey ? (
+            <p className="text-sm text-muted-foreground">
+              <b>API Key:</b> {data.apiKey ? hiddenText(data.apiKey, 4, 2) : 'No API key configured'}
+            </p>
+          ) : null}
         </div>
       </CardContent>
     </Card>

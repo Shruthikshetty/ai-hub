@@ -50,6 +50,9 @@ export async function seed(): Promise<void> {
             category: tool.category,
             description: tool.description,
             siteUrl: tool.siteUrl,
+            serverUrl: tool.serverUrl,
+            requiresApiKey: tool.requiresApiKey,
+            requiresUrl: tool.requiresUrl,
             config: tool.defaultConfig
           })
           .onConflictDoNothing()

@@ -3,25 +3,50 @@ import { z } from 'zod'
 
 /**
  * Validation schema for tool integration form
- * currently only api key config allowed @TODO later allow config for custom tools
  */
-export const createToolIntegrationFormValidationSchema = (hasExistingApiKey: boolean) =>
+export const createToolIntegrationFormValidationSchema = ({
+  hasExistingApiKey = false,
+  requiresApiKey = true,
+  requiresUrl = false
+}: {
+  hasExistingApiKey?: boolean
+  requiresApiKey?: boolean
+  requiresUrl?: boolean
+} = {}) =>
   z
     .object({
-      apiKey: patchToolIntegrationRequestBodySchema.shape.apiKey
+      apiKey: patchToolIntegrationRequestBodySchema.shape.apiKey,
+      serverUrl: patchToolIntegrationRequestBodySchema.shape.serverUrl
     })
     .superRefine((data, ctx) => {
-      const trimmed = data.apiKey?.trim() ?? ''
-      if (!trimmed && !hasExistingApiKey) {
+      const trimmedKey = data.apiKey?.trim() ?? ''
+      if (requiresApiKey && !trimmedKey && !hasExistingApiKey) {
         ctx.addIssue({
           code: 'custom',
           message: 'API key is required',
           path: ['apiKey']
         })
       }
+
+      const trimmedUrl = data.serverUrl?.trim() ?? ''
+      if (requiresUrl) {
+        if (!trimmedUrl) {
+          ctx.addIssue({
+            code: 'custom',
+            message: 'Server URL is required',
+            path: ['serverUrl']
+          })
+        } else if (!z.url({ protocol: /^https?$/ }).safeParse(trimmedUrl).success) {
+          ctx.addIssue({
+            code: 'custom',
+            message: 'Server URL must be a valid http:// or https:// URL',
+            path: ['serverUrl']
+          })
+        }
+      }
     })
 
-export const toolIntegrationFormValidationSchema = createToolIntegrationFormValidationSchema(false)
+export const toolIntegrationFormValidationSchema = createToolIntegrationFormValidationSchema()
 
 // export types
 export type ToolIntegrationFormValidationSchemaType = z.input<

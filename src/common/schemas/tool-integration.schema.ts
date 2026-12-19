@@ -15,12 +15,14 @@ export const fetchAllToolIntegrationsResponseSchema = z.object({
 export const patchToolIntegrationRequestBodySchema = updateToolIntegrationSchema
   .pick({
     apiKey: true,
+    serverUrl: true,
     enabled: true,
     hidden: true,
     config: true
   })
   .extend({
     apiKey: z.string().max(1000).nullish(),
+    serverUrl: z.string().max(1000).nullish(),
     config: z
       .object({
         maxResults: z.number().int().min(1).max(20).optional(),

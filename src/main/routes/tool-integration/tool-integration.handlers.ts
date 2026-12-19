@@ -33,28 +33,13 @@ export const patchToolIntegration: AppRouteHandler<PatchToolIntegrationRoute> = 
   // get the data from body
   const body = c.req.valid('json')
 
-  // store the new data
-  const updateData = { ...body }
-
-  // in case api key is sent
-  if (body.apiKey) {
-    updateData.apiKey = encryptText(body.apiKey)
-  } else if (body.apiKey === null || body.apiKey === '') {
-    // if api key is null it means user want to delete the api key
-    // so disable the integration
-    updateData.apiKey = null
-    updateData.enabled = false
-  }
-
-  // update the data in database
-  const [data] = await db
-    .update(toolIntegrations)
-    .set(updateData)
-    .where(eq(toolIntegrations.id, Number(id)))
-    .returning()
+  // fetch existing tool so we know which fields are required
+  const existing = await db.query.toolIntegrations.findFirst({
+    where: eq(toolIntegrations.id, Number(id))
+  })
 
   // in case no tool found for the id
-  if (!data) {
+  if (!existing) {
     return c.json(
       {
         success: false,
@@ -63,6 +48,38 @@ export const patchToolIntegration: AppRouteHandler<PatchToolIntegrationRoute> = 
       HTTP_STATUS_CODES.NOT_FOUND
     )
   }
+
+  // store the new data
+  const updateData = { ...body }
+
+  // in case api key is sent
+  if (body.apiKey) {
+    updateData.apiKey = encryptText(body.apiKey)
+  } else if (body.apiKey === null || body.apiKey === '') {
+    // if api key is null/empty it means user wants to delete the api key
+    updateData.apiKey = null
+    if (existing.requiresApiKey) {
+      updateData.enabled = false
+    }
+  }
+
+  // in case server url is sent
+  if (body.serverUrl) {
+    updateData.serverUrl = body.serverUrl.trim().replace(/\/+$/, '')
+  } else if (body.serverUrl === null || body.serverUrl === '') {
+    // if server url is cleared disable only if this tool requires a url
+    updateData.serverUrl = null
+    if (existing.requiresUrl) {
+      updateData.enabled = false
+    }
+  }
+
+  // update the data in database
+  const [data] = await db
+    .update(toolIntegrations)
+    .set(updateData)
+    .where(eq(toolIntegrations.id, Number(id)))
+    .returning()
 
   // return the data
   return c.json(

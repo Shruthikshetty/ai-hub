@@ -23,7 +23,8 @@ import {
   nanoGptSearchAdapter,
   exaSearchAdapter,
   firecrawlSearchAdapter,
-  ninjaChatSearchAdapter
+  ninjaChatSearchAdapter,
+  searxngSearchAdapter
 } from './search.adapter'
 
 // constants ----------------------
@@ -32,7 +33,8 @@ const EXTERNAL_SEARCH_ADAPTERS: Record<string, SearchAdapter> = {
   brave: braveSearchAdapter,
   exa: exaSearchAdapter,
   firecrawl: firecrawlSearchAdapter,
-  ninjachat: ninjaChatSearchAdapter
+  ninjachat: ninjaChatSearchAdapter,
+  searxng: searxngSearchAdapter
 }
 
 // types ------------------------------
