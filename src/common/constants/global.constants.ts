@@ -337,14 +337,20 @@ export const SELF_ONLY_SEARCH_PROVIDERS = new Set([
 ] as const)
 
 // works with all the providers (this also container search tool listing eg brave , exa )
-export const UNIVERSAL_SEARCH_PROVIDERS = new Set(['nano-gpt', 'brave', 'exa'] as const)
+export const UNIVERSAL_SEARCH_PROVIDERS = new Set([
+  'nano-gpt',
+  'brave',
+  'exa',
+  'firecrawl',
+  'ninjachat'
+] as const)
 
 export const PROVIDERS_WITH_SEARCH_TOOL = new Set<string>([
   ...SELF_ONLY_SEARCH_PROVIDERS,
   ...UNIVERSAL_SEARCH_PROVIDERS
 ])
 
-export const TOOL_INTEGRATION_KEYS = ['brave', 'exa'] as const
+export const TOOL_INTEGRATION_KEYS = ['brave', 'exa', 'firecrawl'] as const
 export const EXA_SEARCH_TYPES = ['auto', 'neural', 'keyword'] as const
 
 export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
@@ -365,6 +371,15 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     siteUrl: 'https://dashboard.exa.ai/home',
     docsLabel: 'Get Exa API key',
     defaultConfig: { maxResults: 5, exaType: 'auto' }
+  },
+  {
+    key: 'firecrawl',
+    name: 'Firecrawl Search',
+    category: 'search',
+    description: 'Web search API for AI agents with scraping and crawling capabilities.',
+    siteUrl: 'https://www.firecrawl.dev/app',
+    docsLabel: 'Get Firecrawl API key',
+    defaultConfig: { maxResults: 5 }
   }
 ] as const
 

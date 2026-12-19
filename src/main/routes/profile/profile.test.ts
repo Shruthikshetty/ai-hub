@@ -1,71 +1,103 @@
-/* eslint-disable @typescript-eslint/ban-ts-comment */
-import { execSync } from 'child_process'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import db from '../../db'
-import { users } from '../../db/schema'
 import router from './profile.index'
-import createApp, { createTestApp } from '../../lib/create-app'
-import { sql } from 'drizzle-orm'
+import createApp from '../../lib/create-app'
 import { testClient } from 'hono/testing'
+import * as HTTP_STATUS_CODES from '../../constants/http-status-codes.constants'
+import { assertHasData } from '../../test/test-utils'
+import { cleanUpTables, insertDefaultUser } from '../../test/db-utils'
+import { TEST_DATA } from '../../test/test-data'
 
 describe('profile routes', () => {
   beforeAll(async () => {
-    execSync('drizzle-kit push')
-
-    // add dummy data into db
-
-    await db.insert(users).values({
-      name: 'John Doe',
-      age: 22,
-      city: 'New York'
-    })
+    // add user data
+    await insertDefaultUser()
   })
 
   afterAll(async () => {
     //clean up db
     const tableNames = ['users']
     // drop all tables
-    for (const table of tableNames) {
-      await db.run(sql.raw(`DELETE FROM ${table}`))
-    }
+    await cleanUpTables(tableNames)
   })
-  //METHOD 1
-  it('should return profile /profile GET', async () => {
-    const client = createTestApp(router)
-    const response = await client.request('/api/profile')
-    const result = await response.json()
-    console.log(result)
-    // expect the result to have a data property
-    expect(result).toHaveProperty('data')
 
-    expect(result.data).toEqual(
-      expect.objectContaining({
-        name: 'John Doe',
-        age: 22,
-        city: 'New York'
-      })
-    )
-  })
-  //METHOD 2 typesafty
-  it('should be able to update the data, profile PATCH', async () => {
-    const client = testClient(createApp().route('/', router))
-    const response = await client.profile.$patch({
-      json: {
-        name: 'John Doe 2',
-        age: 23,
-        city: 'New York 2'
-      }
+  describe('Success case 200', () => {
+    it('should be able to fetch the user data GET', async () => {
+      const client = testClient(createApp().route('/', router))
+
+      const response = await client.profile.$get()
+
+      // get success
+      expect(response.status).toBe(HTTP_STATUS_CODES.OK)
+
+      const result = await response.json()
+
+      // expect to have data in result
+      assertHasData(result)
+
+      // expect data to have these properties
+      expect(result.data).toEqual(expect.objectContaining(TEST_DATA.user))
     })
-    expect(response.status).toBe(200)
-    // get the result
-    const result = await response.json()
-    //@ts-expect-error
-    expect(result.data).toEqual(
-      expect.objectContaining({
-        name: 'John Doe 2',
-        age: 23,
-        city: 'New York 2'
+
+    it('should be able to update the data, profile PATCH', async () => {
+      const client = testClient(createApp().route('/', router))
+      const response = await client.profile.$patch({
+        json: {
+          name: 'John Doe 2',
+          age: 23,
+          city: 'New York 2',
+          email: 'test@gmail.com'
+        }
       })
-    )
+      expect(response.status).toBe(HTTP_STATUS_CODES.OK)
+      // get the result
+      const result = await response.json()
+
+      assertHasData(result)
+      // expect data to have these properties
+      expect(result.data).toEqual(
+        expect.objectContaining({
+          name: 'John Doe 2',
+          age: 23,
+          city: 'New York 2',
+          email: 'test@gmail.com'
+        })
+      )
+    })
+  })
+
+  describe('failure case no profile table 404', () => {
+    it('should return Profile not found while fetching GET', async () => {
+      const client = testClient(createApp().route('/', router))
+      // remove user data
+      await cleanUpTables(['users'])
+      const response = await client.profile.$get()
+      expect(response.status).toBe(HTTP_STATUS_CODES.NOT_FOUND)
+      // get the json
+      const result = await response.json()
+      // expect the return message
+      expect(result).toEqual(
+        expect.objectContaining({ message: 'Profile not found', success: false })
+      )
+    })
+
+    it('should return Profile not found while updating PATCH', async () => {
+      const client = testClient(createApp().route('/', router))
+      // remove user data NOTE user table is already cleared in the above test case
+      const response = await client.profile.$patch({
+        json: {
+          name: 'John Doe 2',
+          age: 23,
+          city: 'New York 2',
+          email: 'test@gmail.com'
+        }
+      })
+      expect(response.status).toBe(HTTP_STATUS_CODES.NOT_FOUND)
+      // get the json
+      const result = await response.json()
+      // expect the return message
+      expect(result).toEqual(
+        expect.objectContaining({ message: 'Profile not found', success: false })
+      )
+    })
   })
 })
