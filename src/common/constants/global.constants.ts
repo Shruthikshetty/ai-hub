@@ -343,7 +343,8 @@ export const UNIVERSAL_SEARCH_PROVIDERS = new Set([
   'exa',
   'firecrawl',
   'ninjachat',
-  'searxng'
+  'searxng',
+  'tavily'
 ] as const)
 
 export const PROVIDERS_WITH_SEARCH_TOOL = new Set<string>([
@@ -351,7 +352,7 @@ export const PROVIDERS_WITH_SEARCH_TOOL = new Set<string>([
   ...UNIVERSAL_SEARCH_PROVIDERS
 ])
 
-export const TOOL_INTEGRATION_KEYS = ['brave', 'exa', 'firecrawl', 'searxng'] as const
+export const TOOL_INTEGRATION_KEYS = ['brave', 'exa', 'firecrawl', 'searxng', 'tavily'] as const
 export const EXA_SEARCH_TYPES = ['auto', 'neural', 'keyword'] as const
 
 export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
@@ -401,6 +402,18 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     serverUrl: null,
     requiresApiKey: false,
     requiresUrl: true,
+    defaultConfig: { maxResults: 5 }
+  },
+  {
+    key: 'tavily',
+    name: 'Tavily',
+    category: 'search',
+    description: 'AI-optimized web search API built for LLMs and agents.',
+    siteUrl: 'https://app.tavily.com/home',
+    docsLabel: 'Get Tavily API key',
+    serverUrl: null,
+    requiresApiKey: true,
+    requiresUrl: false,
     defaultConfig: { maxResults: 5 }
   }
 ] as const

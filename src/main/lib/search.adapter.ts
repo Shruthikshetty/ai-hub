@@ -244,6 +244,47 @@ type SearxngWebSearchResponse = {
   results?: SearxngWebSearchItem[]
 }
 
+type TavilyWebSearchRequest = {
+  query: string
+  search_depth?: 'basic' | 'advanced'
+  topic?: 'general' | 'news' | 'finance'
+  max_results?: number
+  include_answer?: boolean | 'advanced'
+  include_raw_content?: boolean | 'markdown' | 'text'
+  include_images?: boolean
+  include_image_descriptions?: boolean
+  time_range?: 'day' | 'week' | 'month' | 'year' | null
+  include_domains?: string[]
+  exclude_domains?: string[]
+  days?: number
+  chunks_per_source?: number
+}
+
+type TavilyWebSearchItem = {
+  title?: string
+  url?: string
+  content?: string
+  raw_content?: string | null
+  score?: number
+  published_date?: string | null
+}
+
+type TavilyWebSearchResponse = {
+  query?: string
+  answer?: string | null
+  images?: Array<string | { url?: string; description?: string }>
+  results?: TavilyWebSearchItem[]
+  response_time?: string | number
+  auto_parameters?: {
+    topic?: string
+    search_depth?: string
+  }
+  usage?: {
+    credits?: number
+  }
+  request_id?: string
+}
+
 // utils --------------------------
 
 /**
@@ -627,6 +668,86 @@ export async function ninjaChatSearch({
 }
 
 /**
+ * per form web search using Tavily search tool
+ * ref :- https://docs.tavily.com/documentation/api-reference/endpoint/search
+ */
+export async function tavilySearch({
+  query,
+  maxResults,
+  signal
+}: {
+  query: string
+  maxResults?: number
+  signal?: AbortSignal
+}) {
+  // check if the tool exists
+  const tool = await db.query.toolIntegrations.findFirst({
+    where: (t, { eq }) => eq(t.key, 'tavily')
+  })
+
+  // validate tool exists
+  if (!tool) throw new Error('Tavily search tool not found.')
+  if (tool.hidden || !tool.enabled || !tool.apiKey) {
+    throw new Error('Tavily search tool is disabled or hidden.')
+  }
+
+  // decrypt api key
+  const apiKey = decryptText(tool.apiKey)
+  // in case api key is not decrypted throw error
+  if (!apiKey) {
+    throw new Error('Failed to read Tavily API key.')
+  }
+
+  try {
+    // fetch the result using the tavily search url
+    const res = await axios.post<
+      TavilyWebSearchResponse,
+      AxiosResponse<TavilyWebSearchResponse>,
+      TavilyWebSearchRequest
+    >(
+      'https://api.tavily.com/search',
+      {
+        query,
+        max_results: maxResults ?? tool.config?.maxResults ?? DEFAULT_MAX_SEARCH_RESULTS,
+        search_depth: 'basic'
+      },
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`
+        },
+        signal
+      }
+    )
+
+    console.log(res)
+
+    // get the search items from response
+    const items = Array.isArray(res.data?.results) ? res.data.results : []
+
+    // return the results
+    return items
+      .map((item): SearchResult | null => {
+        const title = item.title?.trim()
+        if (!item.url || !title) return null
+
+        return {
+          title,
+          url: item.url,
+          snippet: item.content,
+          source: 'tavily'
+        }
+      })
+      .filter((item): item is SearchResult => item !== null)
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(`Tavily web search failed (HTTP ${error.message ?? 'network error'}).`)
+    }
+    throw new Error('Something went wrong while searching using tavily.')
+  }
+}
+
+/**
  * perform web search using a self-hosted SearXNG instance
  * ref:- https://docs.searxng.org/dev/search_api.html
  */
@@ -713,4 +834,9 @@ export const ninjaChatSearchAdapter: SearchAdapter = {
 export const searxngSearchAdapter: SearchAdapter = {
   id: 'searxng',
   search: (request, signal) => searxngSearch({ ...request, signal })
+}
+
+export const tavilySearchAdapter: SearchAdapter = {
+  id: 'tavily',
+  search: (request, signal) => tavilySearch({ ...request, signal })
 }

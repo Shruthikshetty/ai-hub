@@ -24,7 +24,8 @@ import {
   exaSearchAdapter,
   firecrawlSearchAdapter,
   ninjaChatSearchAdapter,
-  searxngSearchAdapter
+  searxngSearchAdapter,
+  tavilySearchAdapter
 } from './search.adapter'
 
 // constants ----------------------
@@ -34,7 +35,8 @@ const EXTERNAL_SEARCH_ADAPTERS: Record<string, SearchAdapter> = {
   exa: exaSearchAdapter,
   firecrawl: firecrawlSearchAdapter,
   ninjachat: ninjaChatSearchAdapter,
-  searxng: searxngSearchAdapter
+  searxng: searxngSearchAdapter,
+  tavily: tavilySearchAdapter
 }
 
 // types ------------------------------
