@@ -53,7 +53,7 @@ export const streamChat: AppRouteHandler<StreamChatRoute> = async (c) => {
   }
 
   // get the tools
-  const tools = await getTools(conversation, model.providerId)
+  const tools = await getTools(conversation, model.providerId, model.id)
   // const get the provider as per user model
   const modelProvider = await getProviderInstanceModel({
     provider: model.providerId,

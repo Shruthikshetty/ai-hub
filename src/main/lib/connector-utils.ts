@@ -256,7 +256,8 @@ export async function getAiResponseForBotNonStream({
           additionalOptions,
           tools
         },
-        provider
+        provider,
+        modelId
       )
     : undefined
 
