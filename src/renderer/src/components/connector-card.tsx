@@ -81,6 +81,7 @@ const ConnectorCard = ({
 
   // fetch the providers list for search tool
   const { data: providers } = useFetchProviders()
+  const { data: textModelsData } = useFetchModels({ output: 'text', hidden: false, sortFav: true })
   const { data: ttsModelsData } = useFetchModels({ output: 'audio', hidden: false, sortFav: true })
 
   // for used to take in the connector details
@@ -353,326 +354,384 @@ const ConnectorCard = ({
                   }}
                 </form.Field>
 
-                {/* Profile Access Tool */}
-                <form.Field name="tools.profileAccess.enabled">
-                  {(field) => {
-                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-                    return (
-                      <Field data-invalid={isInvalid}>
-                        <div className="flex flex-row items-center justify-between">
-                          <FieldLabel className="text-sm font-semibold" htmlFor={field.name}>
-                            Profile Access
-                          </FieldLabel>
-                          <Switch
-                            id={field.name}
-                            name={field.name}
-                            className="shrink-0"
-                            checked={field.state.value}
-                            onCheckedChange={(value) => field.handleChange(value)}
-                          />
-                        </div>
-                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                      </Field>
+                <form.Subscribe
+                  selector={(state) => ({
+                    provider: state.values.provider,
+                    modelId: state.values.modelId
+                  })}
+                >
+                  {({ provider, modelId }) => {
+                    const activeModel = textModelsData?.data?.find(
+                      (m) => m.providerId === provider && m.id === modelId
                     )
-                  }}
-                </form.Field>
-
-                {/* Search tool */}
-                <form.Field name="tools.search.enabled">
-                  {(field) => {
-                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-                    return (
-                      <Field data-invalid={isInvalid}>
-                        {searchProvidersOptions.length === 0 ? (
+                    if (activeModel?.capabilities?.functionCalling === false) {
+                      return (
+                        <div className="flex flex-col gap-2">
+                          <h2 className="text-foreground text-sm font-semibold">TOOLS</h2>
                           <p className="text-xs text-destructive">
-                            ❗Note : Current model provider does not support search. Configure
-                            search tools in setting tab to search with any model
+                            Tools are not supported for this model
                           </p>
-                        ) : null}
-                        <div className="flex flex-row items-center justify-between">
-                          <FieldLabel className="text-sm font-semibold" htmlFor={field.name}>
-                            Search
-                          </FieldLabel>
-                          <Switch
-                            id={field.name}
-                            name={field.name}
-                            className="shrink-0"
-                            disabled={searchProvidersOptions.length === 0 && !field.state.value}
-                            checked={field.state.value}
-                            onCheckedChange={(value) => {
-                              field.handleChange(value)
-                              if (!value) {
-                                form.setFieldValue('tools.search.provider', '')
-                              } else if (searchProvidersOptions.length === 1) {
-                                // auto select if only one option found
-                                form.setFieldValue(
-                                  'tools.search.provider',
-                                  searchProvidersOptions[0].value
-                                )
-                              }
-                            }}
-                          />
                         </div>
-                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                      </Field>
-                    )
-                  }}
-                </form.Field>
-
-                {/* Provider search options selector */}
-                <form.Subscribe selector={(state) => state.values.tools?.search?.enabled}>
-                  {(isSearchEnabled) => {
-                    if (!isSearchEnabled) return null
+                      )
+                    }
                     return (
-                      <form.Field name="tools.search.provider">
-                        {(field) => {
-                          const isProviderUnsupported =
-                            Boolean(field.state.value) &&
-                            !searchProvidersOptions.some(
-                              (option) => option.value === field.state.value
-                            )
-                          return (
-                            <Field className="flex flex-col gap-1 my-1 animate-in fade-in slide-in-from-top-1">
-                              <Select
-                                onValueChange={(value) => field.handleChange(value)}
-                                value={isProviderUnsupported ? '' : field.state.value}
-                                disabled={searchProvidersOptions.length === 0}
-                              >
-                                <SelectTrigger className="w-full">
-                                  <SelectValue
-                                    placeholder={
-                                      isProviderUnsupported
-                                        ? `${field.state.value} (unsupported)`
-                                        : 'Select a provider'
-                                    }
+                      <>
+                        {/* Profile Access Tool */}
+                        <form.Field name="tools.profileAccess.enabled">
+                          {(field) => {
+                            const isInvalid =
+                              field.state.meta.isTouched && !field.state.meta.isValid
+                            return (
+                              <Field data-invalid={isInvalid}>
+                                <div className="flex flex-row items-center justify-between">
+                                  <FieldLabel
+                                    className="text-sm font-semibold"
+                                    htmlFor={field.name}
+                                  >
+                                    Profile Access
+                                  </FieldLabel>
+                                  <Switch
+                                    id={field.name}
+                                    name={field.name}
+                                    className="shrink-0"
+                                    checked={field.state.value}
+                                    onCheckedChange={(value) => field.handleChange(value)}
                                   />
-                                </SelectTrigger>
-                                <SelectContent>
-                                  {searchProvidersOptions.map((provider) => (
-                                    <SelectItem key={provider.value} value={provider.value}>
-                                      {provider.label}
-                                    </SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
-                              {field.state.meta.isTouched && field.state.meta.errors && (
-                                <FieldError errors={field.state.meta.errors} />
-                              )}
-                              {isProviderUnsupported ? (
-                                <p className="text-xs text-destructive">
-                                  Saved search provider ({field.state.value}) is not supported by
-                                  this model and won&apos;t be applied.
-                                </p>
-                              ) : null}
-                            </Field>
-                          )
-                        }}
-                      </form.Field>
-                    )
-                  }}
-                </form.Subscribe>
+                                </div>
+                                {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                              </Field>
+                            )
+                          }}
+                        </form.Field>
 
-                {/* Image generation tool */}
-                <form.Field name="tools.imageGeneration.enabled">
-                  {(field) => {
-                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-                    return (
-                      <Field data-invalid={isInvalid}>
-                        <div className="flex flex-row items-center justify-between">
-                          <FieldLabel className=" text-sm font-semibold" htmlFor={field.name}>
-                            Image generation
-                          </FieldLabel>
-                          <Switch
-                            id={field.name}
-                            name={field.name}
-                            className="shrink-0"
-                            checked={field.state.value}
-                            onCheckedChange={(value) => {
-                              field.handleChange(value)
-                              if (!value) {
-                                form.setFieldValue('tools.imageGeneration.provider', '')
-                                form.setFieldValue('tools.imageGeneration.modelId', '')
-                              }
-                            }}
-                          />
-                        </div>
-                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                      </Field>
-                    )
-                  }}
-                </form.Field>
-
-                {/* Image model selector */}
-                <form.Subscribe selector={(state) => state.values.tools?.imageGeneration?.enabled}>
-                  {(isImageGenerationEnabled) => {
-                    if (!isImageGenerationEnabled) return null
-                    return (
-                      <form.Field name="tools.imageGeneration.provider">
-                        {(providerField) => (
-                          <form.Field name="tools.imageGeneration.modelId">
-                            {(modelField) => {
-                              const isProviderInvalid =
-                                providerField.state.meta.isTouched &&
-                                !providerField.state.meta.isValid
-                              const isModelInvalid =
-                                modelField.state.meta.isTouched && !modelField.state.meta.isValid
-                              return (
-                                <Field className="flex flex-col gap-1 my-1 animate-in fade-in slide-in-from-top-1">
-                                  <AppModelSelector
-                                    modelType="image"
-                                    output="image"
-                                    className="border border-input bg-input/30"
-                                    disableDefaultSelection
-                                    controlled
-                                    selectedModelId={modelField.state.value}
-                                    selectedProvider={providerField.state.value}
-                                    onSelect={(selected) => {
-                                      providerField.handleChange(selected.providerId)
-                                      modelField.handleChange(selected.id)
+                        {/* Search tool */}
+                        <form.Field name="tools.search.enabled">
+                          {(field) => {
+                            const isInvalid =
+                              field.state.meta.isTouched && !field.state.meta.isValid
+                            return (
+                              <Field data-invalid={isInvalid}>
+                                {searchProvidersOptions.length === 0 ? (
+                                  <p className="text-xs text-destructive">
+                                    ❗Note : Current model provider does not support search.
+                                    Configure search tools in setting tab to search with any model
+                                  </p>
+                                ) : null}
+                                <div className="flex flex-row items-center justify-between">
+                                  <FieldLabel
+                                    className="text-sm font-semibold"
+                                    htmlFor={field.name}
+                                  >
+                                    Search
+                                  </FieldLabel>
+                                  <Switch
+                                    id={field.name}
+                                    name={field.name}
+                                    className="shrink-0"
+                                    disabled={
+                                      searchProvidersOptions.length === 0 && !field.state.value
+                                    }
+                                    checked={field.state.value}
+                                    onCheckedChange={(value) => {
+                                      field.handleChange(value)
+                                      if (!value) {
+                                        form.setFieldValue('tools.search.provider', '')
+                                      } else if (searchProvidersOptions.length === 1) {
+                                        // auto select if only one option found
+                                        form.setFieldValue(
+                                          'tools.search.provider',
+                                          searchProvidersOptions[0].value
+                                        )
+                                      }
                                     }}
                                   />
-                                  {(isModelInvalid || isProviderInvalid) && (
-                                    <p className="text-sm font-normal text-destructive">
-                                      Please select a model
-                                    </p>
-                                  )}
-                                </Field>
-                              )
-                            }}
-                          </form.Field>
-                        )}
-                      </form.Field>
-                    )
-                  }}
-                </form.Subscribe>
+                                </div>
+                                {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                              </Field>
+                            )
+                          }}
+                        </form.Field>
 
-                {/* Speech toggle */}
-                <form.Field name="additionalOptions.speech.enabled">
-                  {(field) => {
-                    const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
-                    return (
-                      <Field data-invalid={isInvalid}>
-                        <div className="flex flex-row items-center justify-between">
-                          <FieldLabel className="text-sm font-semibold" htmlFor={field.name}>
-                            Speech (Text-to-Speech)
-                          </FieldLabel>
-                          <Switch
-                            id={field.name}
-                            name={field.name}
-                            className="shrink-0"
-                            checked={field.state.value}
-                            onCheckedChange={(value) => {
-                              field.handleChange(value)
-                              if (!value) {
-                                form.setFieldValue('additionalOptions.speech.model', undefined)
-                                form.setFieldValue('additionalOptions.speech.voice', undefined)
-                              }
-                            }}
-                          />
-                        </div>
-                        {isInvalid && <FieldError errors={field.state.meta.errors} />}
-                      </Field>
-                    )
-                  }}
-                </form.Field>
-                {/* Speech model and voice selector */}
-                <form.Subscribe
-                  selector={(state) => state.values.additionalOptions?.speech?.enabled}
-                >
-                  {(isSpeechEnabled) => {
-                    if (!isSpeechEnabled) return null
-                    return (
-                      <form.Field name="additionalOptions.speech.model.provider">
-                        {(providerField) => (
-                          <form.Field name="additionalOptions.speech.model.id">
-                            {(modelIdField) => (
-                              <form.Field name="additionalOptions.speech.model.name">
-                                {(modelNameField) => {
-                                  const isProviderInvalid =
-                                    providerField.state.meta.isTouched &&
-                                    !providerField.state.meta.isValid
-                                  const isModelInvalid =
-                                    modelIdField.state.meta.isTouched &&
-                                    !modelIdField.state.meta.isValid
-
-                                  const activeTtsModel = ttsModelsData?.data?.find(
-                                    (m) =>
-                                      m.providerId === providerField.state.value &&
-                                      m.id === modelIdField.state.value
-                                  )
-                                  const voiceOptions = activeTtsModel?.ttsOptions?.voices ?? []
-
+                        {/* Provider search options selector */}
+                        <form.Subscribe selector={(state) => state.values.tools?.search?.enabled}>
+                          {(isSearchEnabled) => {
+                            if (!isSearchEnabled) return null
+                            return (
+                              <form.Field name="tools.search.provider">
+                                {(field) => {
+                                  const isProviderUnsupported =
+                                    Boolean(field.state.value) &&
+                                    !searchProvidersOptions.some(
+                                      (option) => option.value === field.state.value
+                                    )
                                   return (
-                                    <Field className="flex flex-col gap-2 my-1 animate-in fade-in slide-in-from-top-1">
-                                      <p className="text-xs text-muted-foreground">
-                                        ❗Note : if you get an error try switching the model and try
-                                        selecting a voice (only openai is supported currently)
-                                      </p>
-                                      <AppModelSelector
-                                        modelType="tts"
-                                        output="audio"
-                                        className="border border-input bg-input/30"
-                                        disableDefaultSelection
-                                        controlled
-                                        selectedModelId={modelIdField.state.value}
-                                        selectedProvider={providerField.state.value}
-                                        onSelect={(selected) => {
-                                          providerField.handleChange(selected.providerId)
-                                          modelIdField.handleChange(selected.id)
-                                          modelNameField.handleChange(selected.name)
-                                          form.setFieldValue(
-                                            'additionalOptions.speech.voice',
-                                            undefined
-                                          )
-                                        }}
-                                      />
-                                      {(isModelInvalid || isProviderInvalid) && (
-                                        <p className="text-sm font-normal text-destructive">
-                                          Please select a model
+                                    <Field className="flex flex-col gap-1 my-1 animate-in fade-in slide-in-from-top-1">
+                                      <Select
+                                        onValueChange={(value) => field.handleChange(value)}
+                                        value={isProviderUnsupported ? '' : field.state.value}
+                                        disabled={searchProvidersOptions.length === 0}
+                                      >
+                                        <SelectTrigger className="w-full">
+                                          <SelectValue
+                                            placeholder={
+                                              isProviderUnsupported
+                                                ? `${field.state.value} (unsupported)`
+                                                : 'Select a provider'
+                                            }
+                                          />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                          {searchProvidersOptions.map((provider) => (
+                                            <SelectItem key={provider.value} value={provider.value}>
+                                              {provider.label}
+                                            </SelectItem>
+                                          ))}
+                                        </SelectContent>
+                                      </Select>
+                                      {field.state.meta.isTouched && field.state.meta.errors && (
+                                        <FieldError errors={field.state.meta.errors} />
+                                      )}
+                                      {isProviderUnsupported ? (
+                                        <p className="text-xs text-destructive">
+                                          Saved search provider ({field.state.value}) is not
+                                          supported by this model and won&apos;t be applied.
                                         </p>
-                                      )}
-                                      {voiceOptions.length > 0 && (
-                                        <form.Field name="additionalOptions.speech.voice">
-                                          {(voiceField) => (
-                                            <Field className="flex flex-col gap-1">
-                                              <FieldLabel className="text-muted-foreground text-xs font-semibold">
-                                                Voice
-                                              </FieldLabel>
-                                              <Select
-                                                value={voiceField.state.value ?? ''}
-                                                onValueChange={(value) =>
-                                                  voiceField.handleChange(value)
-                                                }
-                                              >
-                                                <SelectTrigger className="border border-input bg-input/30 w-full">
-                                                  <SelectValue placeholder="Select a voice" />
-                                                </SelectTrigger>
-                                                <SelectContent>
-                                                  {voiceOptions.map((voice) => (
-                                                    <SelectItem key={voice.id} value={voice.id}>
-                                                      {voice.label}
-                                                    </SelectItem>
-                                                  ))}
-                                                </SelectContent>
-                                              </Select>
-                                              {voiceField.state.meta.isTouched &&
-                                                !voiceField.state.meta.isValid && (
-                                                  <p className="text-sm font-normal text-destructive">
-                                                    Please select a voice
-                                                  </p>
-                                                )}
-                                            </Field>
-                                          )}
-                                        </form.Field>
-                                      )}
+                                      ) : null}
                                     </Field>
                                   )
                                 }}
                               </form.Field>
-                            )}
-                          </form.Field>
-                        )}
-                      </form.Field>
+                            )
+                          }}
+                        </form.Subscribe>
+
+                        {/* Image generation tool */}
+                        <form.Field name="tools.imageGeneration.enabled">
+                          {(field) => {
+                            const isInvalid =
+                              field.state.meta.isTouched && !field.state.meta.isValid
+                            return (
+                              <Field data-invalid={isInvalid}>
+                                <div className="flex flex-row items-center justify-between">
+                                  <FieldLabel
+                                    className=" text-sm font-semibold"
+                                    htmlFor={field.name}
+                                  >
+                                    Image generation
+                                  </FieldLabel>
+                                  <Switch
+                                    id={field.name}
+                                    name={field.name}
+                                    className="shrink-0"
+                                    checked={field.state.value}
+                                    onCheckedChange={(value) => {
+                                      field.handleChange(value)
+                                      if (!value) {
+                                        form.setFieldValue('tools.imageGeneration.provider', '')
+                                        form.setFieldValue('tools.imageGeneration.modelId', '')
+                                      }
+                                    }}
+                                  />
+                                </div>
+                                {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                              </Field>
+                            )
+                          }}
+                        </form.Field>
+
+                        {/* Image model selector */}
+                        <form.Subscribe
+                          selector={(state) => state.values.tools?.imageGeneration?.enabled}
+                        >
+                          {(isImageGenerationEnabled) => {
+                            if (!isImageGenerationEnabled) return null
+                            return (
+                              <form.Field name="tools.imageGeneration.provider">
+                                {(providerField) => (
+                                  <form.Field name="tools.imageGeneration.modelId">
+                                    {(modelField) => {
+                                      const isProviderInvalid =
+                                        providerField.state.meta.isTouched &&
+                                        !providerField.state.meta.isValid
+                                      const isModelInvalid =
+                                        modelField.state.meta.isTouched &&
+                                        !modelField.state.meta.isValid
+                                      return (
+                                        <Field className="flex flex-col gap-1 my-1 animate-in fade-in slide-in-from-top-1">
+                                          <AppModelSelector
+                                            modelType="image"
+                                            output="image"
+                                            className="border border-input bg-input/30"
+                                            disableDefaultSelection
+                                            controlled
+                                            selectedModelId={modelField.state.value}
+                                            selectedProvider={providerField.state.value}
+                                            onSelect={(selected) => {
+                                              providerField.handleChange(selected.providerId)
+                                              modelField.handleChange(selected.id)
+                                            }}
+                                          />
+                                          {(isModelInvalid || isProviderInvalid) && (
+                                            <p className="text-sm font-normal text-destructive">
+                                              Please select a model
+                                            </p>
+                                          )}
+                                        </Field>
+                                      )
+                                    }}
+                                  </form.Field>
+                                )}
+                              </form.Field>
+                            )
+                          }}
+                        </form.Subscribe>
+
+                        {/* Speech toggle */}
+                        <form.Field name="additionalOptions.speech.enabled">
+                          {(field) => {
+                            const isInvalid =
+                              field.state.meta.isTouched && !field.state.meta.isValid
+                            return (
+                              <Field data-invalid={isInvalid}>
+                                <div className="flex flex-row items-center justify-between">
+                                  <FieldLabel
+                                    className="text-sm font-semibold"
+                                    htmlFor={field.name}
+                                  >
+                                    Speech (Text-to-Speech)
+                                  </FieldLabel>
+                                  <Switch
+                                    id={field.name}
+                                    name={field.name}
+                                    className="shrink-0"
+                                    checked={field.state.value}
+                                    onCheckedChange={(value) => {
+                                      field.handleChange(value)
+                                      if (!value) {
+                                        form.setFieldValue(
+                                          'additionalOptions.speech.model',
+                                          undefined
+                                        )
+                                        form.setFieldValue(
+                                          'additionalOptions.speech.voice',
+                                          undefined
+                                        )
+                                      }
+                                    }}
+                                  />
+                                </div>
+                                {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                              </Field>
+                            )
+                          }}
+                        </form.Field>
+                        {/* Speech model and voice selector */}
+                        <form.Subscribe
+                          selector={(state) => state.values.additionalOptions?.speech?.enabled}
+                        >
+                          {(isSpeechEnabled) => {
+                            if (!isSpeechEnabled) return null
+                            return (
+                              <form.Field name="additionalOptions.speech.model.provider">
+                                {(providerField) => (
+                                  <form.Field name="additionalOptions.speech.model.id">
+                                    {(modelIdField) => (
+                                      <form.Field name="additionalOptions.speech.model.name">
+                                        {(modelNameField) => {
+                                          const isProviderInvalid =
+                                            providerField.state.meta.isTouched &&
+                                            !providerField.state.meta.isValid
+                                          const isModelInvalid =
+                                            modelIdField.state.meta.isTouched &&
+                                            !modelIdField.state.meta.isValid
+
+                                          const activeTtsModel = ttsModelsData?.data?.find(
+                                            (m) =>
+                                              m.providerId === providerField.state.value &&
+                                              m.id === modelIdField.state.value
+                                          )
+                                          const voiceOptions =
+                                            activeTtsModel?.ttsOptions?.voices ?? []
+
+                                          return (
+                                            <Field className="flex flex-col gap-2 my-1 animate-in fade-in slide-in-from-top-1">
+                                              <p className="text-xs text-muted-foreground">
+                                                ❗Note : if you get an error try switching the model
+                                                and try selecting a voice (only openai is supported
+                                                currently)
+                                              </p>
+                                              <AppModelSelector
+                                                modelType="tts"
+                                                output="audio"
+                                                className="border border-input bg-input/30"
+                                                disableDefaultSelection
+                                                controlled
+                                                selectedModelId={modelIdField.state.value}
+                                                selectedProvider={providerField.state.value}
+                                                onSelect={(selected) => {
+                                                  providerField.handleChange(selected.providerId)
+                                                  modelIdField.handleChange(selected.id)
+                                                  modelNameField.handleChange(selected.name)
+                                                  form.setFieldValue(
+                                                    'additionalOptions.speech.voice',
+                                                    undefined
+                                                  )
+                                                }}
+                                              />
+                                              {(isModelInvalid || isProviderInvalid) && (
+                                                <p className="text-sm font-normal text-destructive">
+                                                  Please select a model
+                                                </p>
+                                              )}
+                                              {voiceOptions.length > 0 && (
+                                                <form.Field name="additionalOptions.speech.voice">
+                                                  {(voiceField) => (
+                                                    <Field className="flex flex-col gap-1">
+                                                      <FieldLabel className="text-muted-foreground text-xs font-semibold">
+                                                        Voice
+                                                      </FieldLabel>
+                                                      <Select
+                                                        value={voiceField.state.value ?? ''}
+                                                        onValueChange={(value) =>
+                                                          voiceField.handleChange(value)
+                                                        }
+                                                      >
+                                                        <SelectTrigger className="border border-input bg-input/30 w-full">
+                                                          <SelectValue placeholder="Select a voice" />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                          {voiceOptions.map((voice) => (
+                                                            <SelectItem
+                                                              key={voice.id}
+                                                              value={voice.id}
+                                                            >
+                                                              {voice.label}
+                                                            </SelectItem>
+                                                          ))}
+                                                        </SelectContent>
+                                                      </Select>
+                                                      {voiceField.state.meta.isTouched &&
+                                                        !voiceField.state.meta.isValid && (
+                                                          <p className="text-sm font-normal text-destructive">
+                                                            Please select a voice
+                                                          </p>
+                                                        )}
+                                                    </Field>
+                                                  )}
+                                                </form.Field>
+                                              )}
+                                            </Field>
+                                          )
+                                        }}
+                                      </form.Field>
+                                    )}
+                                  </form.Field>
+                                )}
+                              </form.Field>
+                            )
+                          }}
+                        </form.Subscribe>
+                      </>
                     )
                   }}
                 </form.Subscribe>
