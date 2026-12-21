@@ -10,6 +10,27 @@ const LEGACY_KEY_FILE = 'encryption.key' // older app key file - stored in plain
 // utils -------------------------------------
 
 /**
+ * Atomically writes an encrypted key by staging to a temp file,
+ * verifying it decrypts back to the original key, and renaming into place.
+ * placed here for rare edge case when the encryption gets corrupt
+ */
+function writeEncryptedKeyAtomically(encKeyPath: string, plainKey: string): void {
+  const tmpPath = `${encKeyPath}.tmp`
+  const encryptedKey = safeStorage.encryptString(plainKey)
+
+  try {
+    fs.writeFileSync(tmpPath, encryptedKey, { mode: 0o600 }) // Unix file permissions { mode: 0o600 } only the current user can read or write the key file
+    if (safeStorage.decryptString(fs.readFileSync(tmpPath)) !== plainKey) {
+      throw new Error('Decrypted key verification failed')
+    }
+    fs.renameSync(tmpPath, encKeyPath)
+  } catch (error) {
+    fs.rmSync(tmpPath, { force: true })
+    throw error
+  }
+}
+
+/**
  * Loads or creates a encryption key if not exits .
  * using electrons safeStorage
  * to be called in main pr
@@ -49,12 +70,14 @@ export function getOrCreateEncryptionKey(): string {
 
     // if we can encrypt then encrypt and save it
     if (canEncrypt && plainKey) {
-      const encryptedKey = safeStorage.encryptString(plainKey)
-      fs.writeFileSync(encKeyPath, encryptedKey, { mode: 0o600 }) // Unix file permissions { mode: 0o600 } only the current user can read or write the key file
-
-      // Verify we can decrypt before deleting the legacy file
-      if (safeStorage.decryptString(fs.readFileSync(encKeyPath)) === plainKey) {
+      try {
+        writeEncryptedKeyAtomically(encKeyPath, plainKey)
         fs.unlinkSync(legacyKeyPath)
+      } catch (error) {
+        console.warn(
+          '[KeyManager] Failed to migrate legacy encryption key; keeping existing key:',
+          error
+        )
       }
     }
     return plainKey // return the encryption key
@@ -64,7 +87,7 @@ export function getOrCreateEncryptionKey(): string {
   const generatedKey = crypto.randomBytes(32).toString('hex')
 
   if (canEncrypt) {
-    fs.writeFileSync(encKeyPath, safeStorage.encryptString(generatedKey), { mode: 0o600 })
+    writeEncryptedKeyAtomically(encKeyPath, generatedKey)
   } else {
     console.warn(
       '[KeyManager] safeStorage encryption unavailable; falling back to file-based key storage.'
