@@ -17,6 +17,7 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 import { pathToFileURL } from 'node:url'
 import contextMenu from 'electron-context-menu'
+import { getOrCreateEncryptionKey } from './lib/key-manager'
 
 // Prevent Node/Undici web stream cancellation race conditions from popping main process error dialogs
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -164,13 +165,19 @@ app.whenReady().then(() => {
     }
   })
 
+  // In dev, the worker reads ENCRYPTION_KEY from .env via env.ts.
+  // In packaged builds, resolve/generate it in main via OS safeStorage.
+  // explicit check is required since ENCRYPTION_KEY will be undefined at this stage
+  const encryptionKey = is.dev ? process.env.ENCRYPTION_KEY : getOrCreateEncryptionKey()
+
   // Spawn worker process
   const worker = utilityProcess.fork(join(__dirname, 'worker.js'), [], {
     stdio: 'pipe',
     env: {
       ...process.env,
       APP_USER_DATA: app.getPath('userData'),
-      APP_RESOURCES_PATH: app.isPackaged ? process.resourcesPath : app.getAppPath()
+      APP_RESOURCES_PATH: app.isPackaged ? process.resourcesPath : app.getAppPath(),
+      ...(encryptionKey ? { ENCRYPTION_KEY: encryptionKey } : {}) // set the env
     }
   })
 

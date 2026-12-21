@@ -1,0 +1,80 @@
+import { app, safeStorage } from 'electron'
+import crypto from 'node:crypto'
+import fs from 'node:fs'
+import path from 'node:path'
+
+// constants --------------------------------
+const ENC_KEY_FILE = 'encryption.key.enc' // new safe storage encryption
+const LEGACY_KEY_FILE = 'encryption.key' // older app key file - stored in plain text still used for migration and non supporting OS
+
+// utils -------------------------------------
+
+/**
+ * Loads or creates a encryption key if not exits .
+ * using electrons safeStorage
+ * to be called in main pr
+ */
+export function getOrCreateEncryptionKey(): string {
+  // if env is provided explicity
+  if (process.env.ENCRYPTION_KEY) {
+    return process.env.ENCRYPTION_KEY
+  }
+
+  // get path
+  const userData = app.getPath('userData') // get userdata path
+  const encKeyPath = path.join(userData, ENC_KEY_FILE) // get path for new enc file
+  const legacyKeyPath = path.join(userData, LEGACY_KEY_FILE) // get path for legacy enc file
+
+  // check if safe storage is available
+  const canEncrypt = safeStorage.isEncryptionAvailable()
+
+  // create user data directory if it doesn't exist
+  fs.mkdirSync(userData, { recursive: true })
+
+  // if safe storage encryption key exists then decrypts and return the encryption key
+  if (canEncrypt && fs.existsSync(encKeyPath)) {
+    const encrypted = fs.readFileSync(encKeyPath)
+    return safeStorage.decryptString(encrypted)
+  }
+
+  // if legacy key exists  then migrate it to the new safe storage encryption
+  if (fs.existsSync(legacyKeyPath)) {
+    // get the legacy key
+    const plainKey = fs.readFileSync(legacyKeyPath, 'utf-8').trim()
+
+    // if we can encrypt then encrypt and save it
+    if (canEncrypt && plainKey) {
+      const encryptedKey = safeStorage.encryptString(plainKey)
+      fs.writeFileSync(encKeyPath, encryptedKey, { mode: 0o600 }) // Unix file permissions { mode: 0o600 } only the current user can read or write the key file
+
+      // Verify we can decrypt before deleting the legacy file
+      if (safeStorage.decryptString(fs.readFileSync(encKeyPath)) === plainKey) {
+        fs.unlinkSync(legacyKeyPath)
+      }
+    }
+    return plainKey // return the encryption key
+  }
+
+  // generate a new encryption key 32 bytes
+  const generatedKey = crypto.randomBytes(32).toString('hex')
+
+  if (canEncrypt) {
+    fs.writeFileSync(encKeyPath, safeStorage.encryptString(generatedKey), { mode: 0o600 })
+  } else {
+    console.warn(
+      '[KeyManager] safeStorage encryption unavailable; falling back to file-based key storage.'
+    )
+    try {
+      fs.writeFileSync(legacyKeyPath, generatedKey, { flag: 'wx', mode: 0o600 }) // wx create new if not exist
+    } catch (error) {
+      // if multiple instances try to create key at same time (RARE)
+      if ((error as NodeJS.ErrnoException)?.code === 'EEXIST') {
+        console.warn('[KeyManager] Key already exists, using existing key:', legacyKeyPath)
+        return fs.readFileSync(legacyKeyPath, 'utf-8').trim()
+      }
+      throw error
+    }
+  }
+
+  return generatedKey
+}
