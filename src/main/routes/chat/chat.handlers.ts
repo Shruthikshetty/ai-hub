@@ -4,7 +4,15 @@
 import { StreamChatRoute } from './chat.routes'
 import { AppRouteHandler } from '../../types'
 import * as HTTP_STATUS_CODES from '../../constants/http-status-codes.constants'
-import { createIdGenerator, convertToModelMessages, streamText, isStepCount } from 'ai'
+import {
+  createIdGenerator,
+  convertToModelMessages,
+  streamText,
+  isStepCount,
+  toUIMessageStream,
+  createUIMessageStreamResponse,
+  RetryError
+} from 'ai'
 import { getProviderInstanceModel } from '../../lib/get-provider-instance'
 import db from '../../db'
 import { messages as messageSchema } from '../../../common/db-schemas/message.schema'
@@ -15,6 +23,7 @@ import { conversations } from '../../db/schema'
 import { normalizeMessages } from '../../lib/normalize-messages'
 import { getTools } from '../../lib/get-tools'
 import { generateChatOptions } from '../../lib/generate-chat-options'
+import { formatStreamError } from '../../lib/format-stream-error'
 
 // handler for stream chat route
 export const streamChat: AppRouteHandler<StreamChatRoute> = async (c) => {
@@ -53,7 +62,7 @@ export const streamChat: AppRouteHandler<StreamChatRoute> = async (c) => {
   }
 
   // get the tools
-  const tools = await getTools(conversation, model.providerId)
+  const tools = await getTools(conversation, model.providerId, model.id)
   // const get the provider as per user model
   const modelProvider = await getProviderInstanceModel({
     provider: model.providerId,
@@ -70,14 +79,18 @@ export const streamChat: AppRouteHandler<StreamChatRoute> = async (c) => {
     tools,
     stopWhen: isStepCount(20),
     instructions: conversation?.systemPrompt ?? undefined,
-    providerOptions
+    providerOptions,
+    onError: ({ error }) =>
+      console.error('[chat]', RetryError.isInstance(error) ? error.lastError : error) // custom console error
   })
 
-  //@TODO ADD custom error handling here
   // stream the response using data stream protocol (required by DefaultChatTransport)
-  return result.toUIMessageStreamResponse({
+  const stream = toUIMessageStream({
+    stream: result.stream,
+    tools,
     originalMessages: messages,
     sendReasoning: true,
+    onError: formatStreamError,
     generateMessageId: createIdGenerator({
       prefix: 'msg',
       size: 16
@@ -139,6 +152,7 @@ export const streamChat: AppRouteHandler<StreamChatRoute> = async (c) => {
         console.error('Failed to save messages', error)
       }
     }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  }) as any
+  })
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return createUIMessageStreamResponse({ stream }) as any
 }

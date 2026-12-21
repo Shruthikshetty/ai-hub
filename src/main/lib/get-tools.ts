@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { tool, Tool, ToolSet } from 'ai'
-import { ConversationsGetSchema, media } from '../db/schema'
+import { ConversationsGetSchema, media, models } from '../db/schema'
+import { and, eq } from 'drizzle-orm'
 import { getProviderInstanceModel } from './get-provider-instance'
 import { ModelProviderType } from '../../common/schemas/model.schema'
 import { XaiProvider } from '@ai-sdk/xai'
@@ -23,7 +24,9 @@ import {
   nanoGptSearchAdapter,
   exaSearchAdapter,
   firecrawlSearchAdapter,
-  ninjaChatSearchAdapter
+  ninjaChatSearchAdapter,
+  searxngSearchAdapter,
+  tavilySearchAdapter
 } from './search.adapter'
 
 // constants ----------------------
@@ -32,7 +35,9 @@ const EXTERNAL_SEARCH_ADAPTERS: Record<string, SearchAdapter> = {
   brave: braveSearchAdapter,
   exa: exaSearchAdapter,
   firecrawl: firecrawlSearchAdapter,
-  ninjachat: ninjaChatSearchAdapter
+  ninjachat: ninjaChatSearchAdapter,
+  searxng: searxngSearchAdapter,
+  tavily: tavilySearchAdapter
 }
 
 // types ------------------------------
@@ -45,13 +50,30 @@ type ConversationToolsContext = Partial<ConversationsGetSchema> & {
  */
 export const getTools = async (
   conversation: ConversationToolsContext,
-  activeModelProvider?: string // to handle when user changes model and if convo is not in sync
+  activeModelProvider?: string, // to handle when user changes model and if convo is not in sync
+  activeModelId?: string
 ): Promise<ToolSet | undefined> => {
+  const modelProviderId = activeModelProvider ?? conversation.provider
+  const modelId = activeModelId ?? conversation.modelId
+
+  // find the model details
+  if (modelProviderId && modelId) {
+    // get model details
+    const modelDetails = await db.query.models.findFirst({
+      where: and(eq(models.providerId, modelProviderId), eq(models.id, modelId)),
+      columns: { capabilities: true } // fetch only the capabilities
+    })
+
+    // early return in case tools are not supported
+    if (modelDetails && !modelDetails.capabilities?.functionCalling) {
+      return undefined
+    }
+  }
+
   const tools: Record<string, Tool<any, any>> = {}
   // check for search tool
   if (conversation.tools?.search?.enabled) {
     const provider = conversation.tools.search.provider
-    const modelProviderId = activeModelProvider ?? conversation.provider
 
     // guard against invalid provider or incompatible provider
     if (provider && isSearchProviderCompatible(provider, modelProviderId)) {

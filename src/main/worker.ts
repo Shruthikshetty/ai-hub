@@ -122,7 +122,7 @@ process.parentPort.on('message', async (e) => {
       const contentType = res.headers.get('content-type') || ''
       if (contentType.includes('application/json')) {
         const result = await res.json()
-        port.postMessage({ type: 'complete', data: result })
+        port.postMessage({ type: 'complete', data: result, status: res.status })
         port.close()
       } else if (res.body) {
         // Stream the response chunks back through the port
