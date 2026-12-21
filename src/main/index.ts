@@ -263,7 +263,7 @@ app.whenReady().then(() => {
 
     // Buffer for messages that arrive before renderer is ready
     let rendererReady = false
-    const bufferedMessages: Array<{ type: string; data?: unknown }> = []
+    const bufferedMessages: Array<{ type: string; data?: unknown; status?: number }> = []
 
     // Activity-based timeout: resets on each chunk, so long-running AI ops
     // (image gen, video gen) stay alive as long as data is flowing.
@@ -286,7 +286,7 @@ app.whenReady().then(() => {
       }, INACTIVITY_MS)
     }
 
-    const forwardMessage = (msg: { type: string; data?: unknown }): void => {
+    const forwardMessage = (msg: { type: string; data?: unknown; status?: number }): void => {
       if (msg.type === 'chunk') {
         resetInactivityTimeout()
         event.sender.send(`stream-chunk-${requestId}`, msg.data)
@@ -300,8 +300,20 @@ app.whenReady().then(() => {
         port1.close()
       } else if (msg.type === 'complete') {
         cleanup()
-        event.sender.send(`stream-chunk-${requestId}`, JSON.stringify(msg.data))
-        event.sender.send(`stream-end-${requestId}`)
+        if (msg.status && msg.status >= 400) {
+          const payload = msg.data as { message?: string; error?: unknown } | null
+          const errorMsg =
+            payload?.message ??
+            (typeof payload?.error === 'string'
+              ? payload.error
+              : payload?.error
+                ? JSON.stringify(payload.error)
+                : `Request failed with status ${msg.status}`)
+          event.sender.send(`stream-error-${requestId}`, errorMsg)
+        } else {
+          event.sender.send(`stream-chunk-${requestId}`, JSON.stringify(msg.data))
+          event.sender.send(`stream-end-${requestId}`)
+        }
         port1.close()
       }
     }
