@@ -720,8 +720,6 @@ export async function tavilySearch({
       }
     )
 
-    console.log(res)
-
     // get the search items from response
     const items = Array.isArray(res.data?.results) ? res.data.results : []
 
