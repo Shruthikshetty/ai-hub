@@ -64,13 +64,16 @@ export const patchToolIntegration: AppRouteHandler<PatchToolIntegrationRoute> = 
   }
 
   // in case server url is sent
-  if (body.serverUrl) {
-    updateData.serverUrl = body.serverUrl.trim().replace(/\/+$/, '')
-  } else if (body.serverUrl === null || body.serverUrl === '') {
-    // if server url is cleared disable only if this tool requires a url
-    updateData.serverUrl = null
-    if (existing.requiresUrl) {
-      updateData.enabled = false
+  if (body.serverUrl !== undefined) {
+    const normalizedUrl = body.serverUrl?.trim().replace(/\/+$/, '') || ''
+    if (normalizedUrl) {
+      updateData.serverUrl = normalizedUrl
+    } else {
+      // if server url is cleared disable only if this tool requires a url
+      updateData.serverUrl = null
+      if (existing.requiresUrl) {
+        updateData.enabled = false
+      }
     }
   }
 

@@ -31,8 +31,13 @@ export function getOrCreateEncryptionKey(): string {
   // create user data directory if it doesn't exist
   fs.mkdirSync(userData, { recursive: true })
 
-  // if safe storage encryption key exists then decrypts and return the encryption key
-  if (canEncrypt && fs.existsSync(encKeyPath)) {
+  // if safe storage encryption key exists, never fall through to generate a replacement key
+  if (fs.existsSync(encKeyPath)) {
+    if (!canEncrypt) {
+      throw new Error(
+        '[KeyManager] Encrypted key file exists, but OS safeStorage is unavailable. Refusing to generate a replacement key.'
+      )
+    }
     const encrypted = fs.readFileSync(encKeyPath)
     return safeStorage.decryptString(encrypted)
   }
