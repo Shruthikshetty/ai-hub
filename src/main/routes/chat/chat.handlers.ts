@@ -4,7 +4,14 @@
 import { StreamChatRoute } from './chat.routes'
 import { AppRouteHandler } from '../../types'
 import * as HTTP_STATUS_CODES from '../../constants/http-status-codes.constants'
-import { createIdGenerator, convertToModelMessages, streamText, isStepCount } from 'ai'
+import {
+  createIdGenerator,
+  convertToModelMessages,
+  streamText,
+  isStepCount,
+  toUIMessageStream,
+  createUIMessageStreamResponse
+} from 'ai'
 import { getProviderInstanceModel } from '../../lib/get-provider-instance'
 import db from '../../db'
 import { messages as messageSchema } from '../../../common/db-schemas/message.schema'
@@ -75,7 +82,9 @@ export const streamChat: AppRouteHandler<StreamChatRoute> = async (c) => {
 
   //@TODO ADD custom error handling here
   // stream the response using data stream protocol (required by DefaultChatTransport)
-  return result.toUIMessageStreamResponse({
+  const stream = toUIMessageStream({
+    stream: result.stream,
+    tools,
     originalMessages: messages,
     sendReasoning: true,
     generateMessageId: createIdGenerator({
@@ -139,6 +148,7 @@ export const streamChat: AppRouteHandler<StreamChatRoute> = async (c) => {
         console.error('Failed to save messages', error)
       }
     }
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  }) as any
+  })
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return createUIMessageStreamResponse({ stream }) as any
 }
