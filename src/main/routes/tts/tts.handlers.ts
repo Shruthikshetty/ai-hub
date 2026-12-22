@@ -6,7 +6,10 @@ import { generateSpeech as generateSpeech } from 'ai'
 import { AppRouteHandler } from '../../types'
 import { GenerateSpeechFromTextRoute, DeleteGeneratedTTSAudioRoute } from './tts.routes'
 import { saveFile, deleteMediaFile } from '../../lib/file-storage'
-import { FILE_STORAGE_CATEGORY } from '../../../common/constants/global.constants'
+import {
+  AUDIO_MIME_TO_EXT,
+  FILE_STORAGE_CATEGORY
+} from '../../../common/constants/global.constants'
 import * as HTTP_STATUS_CODES from '../../constants/http-status-codes.constants'
 import db from '../../db'
 import { media } from '../../db/schema'
@@ -58,12 +61,16 @@ export const generateSpeechFromText: AppRouteHandler<GenerateSpeechFromTextRoute
   // if chat id is present then need to store in  chat attachments else in dedicated tts folder
   const category = chatId ? FILE_STORAGE_CATEGORY.chatAttachment : FILE_STORAGE_CATEGORY.ttsGen
 
-  // save the gen audio as mp3
+  // derive file extension from returned audio mediaType
+  const normalizedMime = audio.mediaType?.split(';')[0]?.trim().toLowerCase()
+  const extension = (normalizedMime && AUDIO_MIME_TO_EXT[normalizedMime]) || 'mp3'
+
+  // save the generated audio with its actual format extension
   const { mediaUrl, relativePath } = await saveFile({
     category,
     chatId,
     base64: audio.base64,
-    extension: 'mp3'
+    extension
   })
 
   // insert into media table; roll back the file if DB write fails

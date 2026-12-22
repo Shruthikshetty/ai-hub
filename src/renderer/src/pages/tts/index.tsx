@@ -17,7 +17,7 @@ import {
 import { useFetchInfiniteMedia } from '@renderer/services/media'
 import { useGenerateSpeech } from '@renderer/services/tts'
 import useSelectedModel from '@renderer/state-management/selected-model.store'
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import GeneratedAudioDisplay from '@renderer/components/generated-audio-display'
 import { Volume2 } from 'lucide-react'
 import { VirtuosoGrid, VirtuosoGridHandle } from 'react-virtuoso'
@@ -51,11 +51,18 @@ const TTSPage = () => {
     hasNextPage,
     isFetchingNextPage
   } = useFetchInfiniteMedia({ type: 'tts', limit: MEDIA_FETCH_PAGE_LIMIT_BY_TYPE.tts })
-  // flatten the array
-  const mediaItems = mediaList?.pages.flatMap((page) => page.data.media) ?? []
-
   // hook to generate speech
   const { mutateAsync: generateSpeech, isPending } = useGenerateSpeech()
+
+  // memoize flattened items
+  const mediaItems = useMemo(
+    () => mediaList?.pages.flatMap((page) => page.data.media) ?? [],
+    [mediaList]
+  )
+  const gridData = useMemo(
+    () => (isPending ? [LOADING_TTS_MEDIA_ITEM, ...mediaItems] : mediaItems),
+    [isPending, mediaItems]
+  )
 
   // handle submit function
   const handleSubmit = () => {
@@ -89,22 +96,19 @@ const TTSPage = () => {
     <div className="flex flex-col items-center justify-between h-full p-4 overflow-hidden w-full mx-auto">
       <h2 className="text-md md:text-lg font-medium text-center w-full">TTS - (Text To Speech)</h2>
       {/* audio grid */}
-      <div className="grow overflow-auto min-h-0 w-full">
+      <div className="grow overflow-hidden min-h-0 w-full">
         <VirtuosoGrid
           ref={virtuosoRef}
           className="h-full w-full"
           overscan={900}
           listClassName="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-2"
           endReached={fetchMore}
-          data={isPending ? [LOADING_TTS_MEDIA_ITEM, ...mediaItems] : mediaItems}
+          data={gridData}
+          computeItemKey={(_index, media) => media.id}
           itemContent={(_index, media) => {
             const isLoading = media.id === -1
             return (
-              <GeneratedAudioDisplay
-                media={isLoading ? undefined : media}
-                loading={isLoading}
-                key={media.id}
-              />
+              <GeneratedAudioDisplay media={isLoading ? undefined : media} loading={isLoading} />
             )
           }}
         />

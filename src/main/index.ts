@@ -18,6 +18,7 @@ import icon from '../../resources/icon.png?asset'
 import { pathToFileURL } from 'node:url'
 import contextMenu from 'electron-context-menu'
 import { getOrCreateEncryptionKey } from './lib/key-manager'
+import { EXT_TO_MIME } from '../common/constants/global.constants'
 
 // Prevent Node/Undici web stream cancellation race conditions from popping main process error dialogs
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -116,7 +117,7 @@ app.whenReady().then(() => {
   // <img src="media://profile/avatar.png"> directly.
   const mediaRoot = path.join(app.getPath('userData'), 'media')
 
-  protocol.handle('media', (request) => {
+  protocol.handle('media', async (request) => {
     // media://profile/avatar.png → profile/avatar.png
     const url = new URL(request.url)
     // Combine host + pathname for the relative path and decode URI components
@@ -149,17 +150,100 @@ app.whenReady().then(() => {
         return new Response('Not a file', { status: 400 })
       }
 
-      // Delegate file serving directly to Chromium's native net.fetch.
-      // net.fetch handles file:// URLs natively (Range requests, partial content, seeking, streaming)
-      // without wrapping in Node.js streams or Undici Response, preventing stream-cancellation race conditions.
       const rangeHeader = request.headers.get('Range')
-      return net
-        .fetch(pathToFileURL(absolutePath).toString(), {
-          headers: rangeHeader ? { Range: rangeHeader } : undefined
-        })
-        .catch(() => {
-          return new Response('Failed to read file', { status: 500 })
-        })
+      if (rangeHeader) {
+        const fileSize = stat.size
+        const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader.trim())
+
+        if (!match || fileSize === 0) {
+          return new Response(null, {
+            status: 416,
+            headers: { 'Content-Range': `bytes */${fileSize}` }
+          })
+        }
+
+        const [, startStr, endStr] = match
+        let start: number
+        let end: number
+
+        if (startStr === '' && endStr === '') {
+          return new Response(null, {
+            status: 416,
+            headers: { 'Content-Range': `bytes */${fileSize}` }
+          })
+        } else if (startStr === '') {
+          // Suffix range: bytes=-<length>
+          const suffixLength = Number.parseInt(endStr, 10)
+          if (Number.isNaN(suffixLength) || suffixLength <= 0) {
+            return new Response(null, {
+              status: 416,
+              headers: { 'Content-Range': `bytes */${fileSize}` }
+            })
+          }
+          start = Math.max(0, fileSize - suffixLength)
+          end = fileSize - 1
+        } else {
+          start = Number.parseInt(startStr, 10)
+          end = endStr ? Number.parseInt(endStr, 10) : fileSize - 1
+        }
+
+        if (
+          Number.isNaN(start) ||
+          Number.isNaN(end) ||
+          start < 0 ||
+          start >= fileSize ||
+          end < start
+        ) {
+          return new Response(null, {
+            status: 416,
+            headers: { 'Content-Range': `bytes */${fileSize}` }
+          })
+        }
+
+        end = Math.min(end, fileSize - 1)
+        const chunkSize = end - start + 1
+        const ext = path.extname(absolutePath).replace('.', '').toLowerCase()
+        const mime = EXT_TO_MIME[ext] ?? 'application/octet-stream'
+
+        if (request.method === 'HEAD') {
+          return new Response(null, {
+            status: 206,
+            headers: {
+              'Content-Type': mime,
+              'Content-Range': `bytes ${start}-${end}/${fileSize}`,
+              'Accept-Ranges': 'bytes',
+              'Content-Length': String(chunkSize),
+              'Cache-Control': 'no-cache'
+            }
+          })
+        }
+
+        // Read the requested slice into a bounded buffer instead of wrapping fs.createReadStream()
+        // so aborted seeks never trigger ERR_INVALID_STATE: ReadableStream is already closed.
+        const fileHandle = await fs.promises.open(absolutePath, 'r')
+        try {
+          const buffer = Buffer.allocUnsafe(chunkSize)
+          const { bytesRead } = await fileHandle.read(buffer, 0, chunkSize, start)
+          const actualEnd = start + bytesRead - 1
+          return new Response(new Uint8Array(buffer.buffer, buffer.byteOffset, bytesRead), {
+            status: 206,
+            headers: {
+              'Content-Type': mime,
+              'Content-Range': `bytes ${start}-${actualEnd}/${fileSize}`,
+              'Accept-Ranges': 'bytes',
+              'Content-Length': String(bytesRead),
+              'Cache-Control': 'no-cache'
+            }
+          })
+        } finally {
+          await fileHandle.close()
+        }
+      }
+
+      // Non-Range requests (images, avatars, normal fetches) keep using Chromium's native net.fetch.
+      return net.fetch(pathToFileURL(absolutePath).toString()).catch(() => {
+        return new Response('Failed to read file', { status: 500 })
+      })
     } catch {
       return new Response('Failed to read file stats', { status: 500 })
     }
