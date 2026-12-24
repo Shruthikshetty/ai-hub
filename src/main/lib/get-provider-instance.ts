@@ -21,6 +21,7 @@ import { createCohere } from '@ai-sdk/cohere'
 import { createAlibaba } from '../../common/custom-providers/alibaba'
 import { createNinjaChat } from '../../common/custom-providers/ninjachat'
 import { parseVertexCredentials } from '../../common/utils/provider.util'
+import { createAuthVideoDownloadFn } from './video-gen-download'
 
 // get the provider instance based on the provider
 export async function getProviderInstanceModel({
@@ -57,8 +58,15 @@ export async function getProviderInstanceModel({
       const openrouterInstance = createOpenRouter({
         apiKey
       })
-      // assign imageModel to image such that our handlers are not disturbed
-      Object.assign(openrouterInstance, { image: openrouterInstance.imageModel })
+      // assign imageModel/videoModel to match our handlers, and attach authenticated video download
+      Object.assign(openrouterInstance, {
+        image: openrouterInstance.imageModel,
+        video: openrouterInstance.videoModel,
+        videoDownload: createAuthVideoDownloadFn({
+          provider: 'openrouter',
+          apiKey
+        })
+      })
       return openrouterInstance
     }
     case 'google': {
