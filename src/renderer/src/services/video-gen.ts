@@ -9,7 +9,7 @@ import type {
 } from '@common/schemas/video-gen.schema'
 import { ApiError } from '@common/types'
 import { MUTATION_KEYS, QUERY_KEYS } from '@renderer/constants/service-keys.constants'
-import { errorToast, successToast } from '@renderer/lib/toast-wrapper'
+import { successToast } from '@renderer/lib/toast-wrapper'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 /**
@@ -24,9 +24,6 @@ export const useGenerateVideo = () => {
         throw response
       }
       return response
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to generate video')
     }
   })
 }
@@ -51,9 +48,6 @@ export const useDeleteVideo = () => {
       successToast('Video deleted successfully')
       // invalidate media fetch
       queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.mediaFetchInfinite, MEDIA_TYPE[1]] })
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to delete video')
     }
   })
 }

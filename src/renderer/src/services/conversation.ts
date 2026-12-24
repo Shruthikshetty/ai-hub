@@ -17,7 +17,7 @@ import {
 import { ApiError } from '@common/types'
 import { FETCH_CONVERSATIONS_STALE_TIME } from '@renderer/constants/config.constants'
 import { MUTATION_KEYS, QUERY_KEYS } from '@renderer/constants/service-keys.constants'
-import { errorToast, successToast } from '@renderer/lib/toast-wrapper'
+import { successToast } from '@renderer/lib/toast-wrapper'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 /**
@@ -68,11 +68,11 @@ export const useAddConversation = () => {
       }
       return response
     },
+    meta: {
+      errorMessage: 'Failed to add conversation'
+    },
     onSuccess: () => {
       return queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.conversationsFetch] })
-    },
-    onError: () => {
-      errorToast('Failed to add conversation')
     }
   })
 }
@@ -93,9 +93,6 @@ export const useDeleteConversationById = () => {
     },
     onSuccess: () => {
       return queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.conversationsFetch] })
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to delete conversation')
     }
   })
 }
@@ -125,10 +122,6 @@ export const useUpdateConversationById = () => {
       return queryClient.invalidateQueries({
         queryKey: [QUERY_KEYS.conversationMessagesFetch, response.data.id]
       })
-    },
-    onError: (error) => {
-      // show error toast
-      errorToast(error?.message ?? 'Failed to update conversation')
     }
   })
 }
@@ -150,9 +143,6 @@ export const useDeleteAllConversations = () => {
     onSuccess: () => {
       successToast('All conversations deleted successfully')
       return queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.conversationsFetch] })
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to delete all conversations')
     }
   })
 }

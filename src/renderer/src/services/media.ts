@@ -13,7 +13,6 @@ import { FETCH_MEDIA_BY_MESSAGE_ID_STALE_TIME } from '@renderer/constants/config
 import { MUTATION_KEYS, QUERY_KEYS } from '@renderer/constants/service-keys.constants'
 import { buildQueryString } from '@renderer/lib/generation.utild'
 import { uploadMediaFile } from '@renderer/lib/media-upload'
-import { errorToast } from '@renderer/lib/toast-wrapper'
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 
 // types
@@ -29,10 +28,7 @@ export interface UploadMediaInput {
 export function useUploadMedia() {
   return useMutation<MediaUploadResponseSchemaType, ApiError, UploadMediaInput>({
     mutationKey: [MUTATION_KEYS.mediaUpload],
-    mutationFn: async ({ file, category }) => uploadMediaFile(file, category),
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to upload media')
-    }
+    mutationFn: async ({ file, category }) => uploadMediaFile(file, category)
   })
 }
 
