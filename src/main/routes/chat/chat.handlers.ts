@@ -149,6 +149,15 @@ export const streamChat: AppRouteHandler<StreamChatRoute> = async (c) => {
             })
             .onConflictDoNothing()
         }
+
+        // persist the latest model in-case model is updated else just update the timestamp so the conversation moves to the top
+        db.update(conversations)
+          .set({
+            modelId: model.id,
+            provider: model.providerId
+          })
+          .where(eq(conversations.id, conversationId))
+          .catch((error) => console.error('Failed to update conversation metadata', error))
       } catch (error) {
         // silent fail
         console.error('Failed to save messages', error)
