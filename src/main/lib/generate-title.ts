@@ -14,23 +14,29 @@ export async function generateTitle({
   modelId,
   providerId,
   message,
-  conversationId
+  conversationId,
+  optionalSuffix
 }: {
   modelId: string
   providerId: string
   message: string
   conversationId: number
+  optionalSuffix?: string
 }) {
   try {
     const modelProvider = await getProviderInstanceModel({ provider: providerId })
     const result = await generateText({
       model: modelProvider(modelId),
-      prompt: `Generate a very short title (max 7 words) for a conversation that starts with: "${message}". Reply with ONLY the title, no quotes.`
+      prompt: `Generate a very short title (max 7 words) for this conversation:\n\n${message}\nReply with ONLY the title, no quotes.`
     })
-    // up date the conversation title
+    // update the conversation title
     await db
       .update(conversations)
-      .set({ title: result?.text?.replace(/^["'\s]+|["'\s]+$/g, '') ?? 'New Chat' })
+      .set({
+        title:
+          (result?.text?.replace(/^["'\s]+|["'\s]+$/g, '') ?? 'New Chat') +
+          (optionalSuffix ? ` ${optionalSuffix}` : '')
+      })
       .where(eq(conversations.id, conversationId))
   } catch (error) {
     // silent fail
@@ -79,22 +85,13 @@ export async function generateTitleFromModelMessages({
     // in case no text found
     if (!conversationSnippet.trim()) return
 
-    //generate title
-    const modelProvider = await getProviderInstanceModel({ provider })
-    const result = await generateText({
-      model: modelProvider(modelId),
-      prompt: `Generate a very short title (max 7 words) for this conversation:\n\n${conversationSnippet}\nReply with ONLY the title, no quotes.`
+    await generateTitle({
+      modelId,
+      providerId: provider,
+      message: conversationSnippet,
+      conversationId,
+      optionalSuffix
     })
-
-    //Update the conversation title in database
-    await db
-      .update(conversations)
-      .set({
-        title:
-          (result?.text?.replace(/^["'\s]+|["'\s]+$/g, '') ?? 'New Chat') +
-          (optionalSuffix ? ` ${optionalSuffix}` : '')
-      })
-      .where(eq(conversations.id, conversationId))
   } catch (error) {
     // silent fail
     console.error('Failed to generate title from model messages', error)

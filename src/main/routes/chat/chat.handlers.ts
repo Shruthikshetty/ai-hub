@@ -17,7 +17,8 @@ import { getProviderInstanceModel } from '../../lib/get-provider-instance'
 import db from '../../db'
 import { messages as messageSchema } from '../../../common/db-schemas/message.schema'
 import { MessageMetadataType, MessagePartsType } from '../../../common/schemas/messages.schema'
-import { generateTitle } from '../../lib/generate-title'
+import { generateTitleFromModelMessages } from '../../lib/generate-title'
+import { CHAT_TITLE_GENERATION_MESSAGE_COUNTS } from '../../../common/constants/config.constants'
 import { eq } from 'drizzle-orm'
 import { conversations } from '../../db/schema'
 import { normalizeMessages } from '../../lib/normalize-messages'
@@ -107,14 +108,15 @@ export const streamChat: AppRouteHandler<StreamChatRoute> = async (c) => {
       return undefined
     },
     onEnd: async ({ messages }) => {
-      // generate title if first message
-      if (messages.length <= 2) {
+      // generate title at configured checkpoints for better context
+      if (CHAT_TITLE_GENERATION_MESSAGE_COUNTS.includes(messages.length)) {
         // do not wait for this to complete
-        generateTitle({
+        generateTitleFromModelMessages({
           modelId: model.id,
-          providerId: model.providerId,
-          message: messages[0].parts.find((part) => part.type === 'text')?.text || '',
-          conversationId
+          provider: model.providerId,
+          messages: coreMessages,
+          conversationId,
+          messageLimit: coreMessages.length
         })
       }
       try {
