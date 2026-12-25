@@ -16,6 +16,7 @@ export const conversations = sqliteTable(
   {
     id: integer().primaryKey({ autoIncrement: true }),
     title: text().default('New Chat'),
+    isTitleCustom: integer({ mode: 'boolean' }).notNull().default(false),
     modelId: text().notNull(), // current selected model
     provider: text().notNull(), //  current selected provider
     reasoning: text({ enum: REASONING_EFFORT_LEVELS }),

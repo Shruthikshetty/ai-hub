@@ -1,0 +1,1 @@
+ALTER TABLE `conversations` ADD `isTitleCustom` integer DEFAULT false NOT NULL;

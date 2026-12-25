@@ -108,8 +108,11 @@ export const streamChat: AppRouteHandler<StreamChatRoute> = async (c) => {
       return undefined
     },
     onEnd: async ({ messages }) => {
-      // generate title at configured checkpoints for better context
-      if (CHAT_TITLE_GENERATION_MESSAGE_COUNTS.includes(messages.length)) {
+      // generate title at configured checkpoints for better context, unless user set a custom title
+      if (
+        !conversation.isTitleCustom &&
+        CHAT_TITLE_GENERATION_MESSAGE_COUNTS.includes(messages.length)
+      ) {
         // do not wait for this to complete
         generateTitleFromModelMessages({
           modelId: model.id,

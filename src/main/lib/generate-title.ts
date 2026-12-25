@@ -5,7 +5,7 @@ import { generateText, ModelMessage } from 'ai'
 import { getProviderInstanceModel } from './get-provider-instance'
 import db from '../db'
 import { conversations } from '../db/schema'
-import { eq } from 'drizzle-orm'
+import { and, eq } from 'drizzle-orm'
 
 /**
  * this function generates a title for the conversation
@@ -29,7 +29,7 @@ export async function generateTitle({
       model: modelProvider(modelId),
       prompt: `Generate a very short title (max 7 words) for this conversation:\n\n${message}\nReply with ONLY the title, no quotes.`
     })
-    // update the conversation title
+    // update the conversation title only if the user hasn't explicitly renamed it
     await db
       .update(conversations)
       .set({
@@ -37,7 +37,7 @@ export async function generateTitle({
           (result?.text?.replace(/^["'\s]+|["'\s]+$/g, '') ?? 'New Chat') +
           (optionalSuffix ? ` ${optionalSuffix}` : '')
       })
-      .where(eq(conversations.id, conversationId))
+      .where(and(eq(conversations.id, conversationId), eq(conversations.isTitleCustom, false)))
   } catch (error) {
     // silent fail
     console.error('Failed to generate title', error)
