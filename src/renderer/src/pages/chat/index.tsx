@@ -38,6 +38,7 @@ import useSelectedConversation from '@renderer/state-management/selected-convers
 import { useFetchConversationsMessages } from '@renderer/services/conversation'
 import { useQueryClient } from '@tanstack/react-query'
 import { QUERY_KEYS } from '@renderer/constants/service-keys.constants'
+import { TITLE_REFRESH_MESSAGE_COUNTS } from '@common/constants/config.constants'
 import { useFetchModels } from '@renderer/services/model'
 import ChatOptionsPanel from './options-panal'
 import CopyMessageAction from '@renderer/components/copy-message-action'
@@ -76,9 +77,9 @@ const ChatPage = () => {
   const { messages, sendMessage, error, status, setMessages, stop } = useChat<AppUIMessage>({
     id: chatId,
     transport: chatTransport,
-    onFinish: () => {
-      // invalidate the query on 2'nd user message so that the generated title is reflected in the conversation list
-      if (messages.length === 4) {
+    onFinish: ({ messages }) => {
+      // invalidate the query on the turn after each title-generation checkpoint so the updated title is reflected in the conversation list
+      if (TITLE_REFRESH_MESSAGE_COUNTS.includes(messages.length)) {
         queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.conversationsFetch] })
       }
     }

@@ -40,7 +40,8 @@ export const generateVideo: AppRouteHandler<GenerateVideoRoute> = async (c) => {
     // @TODO will be made configurable later
     duration: 5,
     aspectRatio: '16:9',
-    resolution: '854x480'
+    resolution: '854x480',
+    ...(modelProvider.videoDownload && { download: modelProvider.videoDownload })
   })
 
   // store the video in file and get the url

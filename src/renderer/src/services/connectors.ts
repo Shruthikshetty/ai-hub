@@ -14,7 +14,7 @@ import {
 import { ApiError } from '@common/types'
 import { FETCH_CONNECTORS_STALE_TIME } from '@renderer/constants/config.constants'
 import { MUTATION_KEYS, QUERY_KEYS } from '@renderer/constants/service-keys.constants'
-import { errorToast, successToast } from '@renderer/lib/toast-wrapper'
+import { successToast } from '@renderer/lib/toast-wrapper'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 /**
@@ -52,9 +52,6 @@ export const useAddConnector = () => {
     onSuccess: () => {
       successToast('connector added successfully')
       queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.connectorsFetch] })
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to add connector')
     }
   })
 }
@@ -81,9 +78,6 @@ export const useUpdateConnector = () => {
     onSuccess: (data) => {
       successToast(`${data?.data?.displayName ?? ''} connector updated successfully`)
       queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.connectorsFetch] })
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to update connector')
     }
   })
 }
@@ -106,9 +100,6 @@ export const useDeleteConnector = () => {
     onSuccess: () => {
       successToast('Connector deleted successfully')
       queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.connectorsFetch] })
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to delete connector')
     }
   })
 }
@@ -134,9 +125,6 @@ export const useStartConnector = () => {
           : 'Connector started successfully'
       )
       queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.connectorsFetch] })
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to start connector')
     }
   })
 }
@@ -159,9 +147,6 @@ export const useStopConnector = () => {
     onSuccess: (data) => {
       successToast(data?.message ?? 'Connector stopped successfully')
       queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.connectorsFetch] })
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to stop connector')
     }
   })
 }

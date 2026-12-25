@@ -10,7 +10,7 @@ import {
 import { ApiError } from '@common/types'
 import { FETCH_TOOL_INTEGRATIONS_STALE_TIME } from '@renderer/constants/config.constants'
 import { MUTATION_KEYS, QUERY_KEYS } from '@renderer/constants/service-keys.constants'
-import { errorToast, successToast } from '@renderer/lib/toast-wrapper'
+import { successToast } from '@renderer/lib/toast-wrapper'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 /**
@@ -56,9 +56,6 @@ export const useUpdateToolIntegrationById = () => {
           : 'Tool integration updated successfully'
       )
       queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.toolIntegrationsFetch] })
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to update tool integration')
     }
   })
 }

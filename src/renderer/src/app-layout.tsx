@@ -3,11 +3,24 @@ import { ScreenLoaderProvider } from './components/screen-loader-provider'
 import { ThemeProvider } from './components/theme-provider'
 import { Toaster } from './components/ui/sonner'
 import { TooltipProvider } from './components/ui/tooltip'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
+import { errorToast } from './lib/toast-wrapper'
 
 //create a query client
-const queryClient = new QueryClient()
+const queryClient = new QueryClient({
+  mutationCache: new MutationCache({
+    onError: (error, _variables, _context, mutation) => {
+      if (mutation.meta?.silent) return // in case we don't want an error to show
+      const message =
+        typeof mutation.meta?.errorMessage === 'string' // this is custom error message
+          ? mutation.meta.errorMessage
+          : error?.message || 'Something went wrong'
+      // show an error toast
+      errorToast(message)
+    }
+  })
+})
 
 /**
  * @param param0 defines the app layout and all the providers required

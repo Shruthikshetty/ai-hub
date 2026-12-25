@@ -6,7 +6,6 @@ import { MessagesAddSchema } from '@common/db-schemas/message.schema'
 import { AddMessageResponseType, GetMessageByIdResponseType } from '@common/schemas/messages.schema'
 import { ApiError } from '@common/types'
 import { MUTATION_KEYS, QUERY_KEYS } from '@renderer/constants/service-keys.constants'
-import { errorToast } from '@renderer/lib/toast-wrapper'
 import { useMutation, useQuery } from '@tanstack/react-query'
 
 /**
@@ -38,9 +37,6 @@ export const useAddMessage = () => {
         throw response
       }
       return response
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to save message')
     }
   })
 }

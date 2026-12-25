@@ -22,8 +22,22 @@ export const EXT_TO_MIME: Record<string, string> = {
   avif: 'image/avif',
   ico: 'image/x-icon',
   mp3: 'audio/mpeg',
+  wav: 'audio/wav',
+  ogg: 'audio/ogg',
+  flac: 'audio/flac',
   mp4: 'video/mp4',
   webm: 'video/webm'
+}
+
+// Reverse lookup from audio MIME type to file extension (e.g. Google/Vertex TTS returns audio/wav)
+export const AUDIO_MIME_TO_EXT: Record<string, string> = {
+  'audio/mpeg': 'mp3',
+  'audio/mp3': 'mp3',
+  'audio/wav': 'wav',
+  'audio/x-wav': 'wav',
+  'audio/wave': 'wav',
+  'audio/ogg': 'ogg',
+  'audio/flac': 'flac'
 }
 
 // For AES, this is always 16 bytes

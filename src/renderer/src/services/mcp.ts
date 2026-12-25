@@ -14,7 +14,7 @@ import {
 import { ApiError } from '@common/types'
 import { FETCH_MCP_SERVERS_STALE_TIME } from '@renderer/constants/config.constants'
 import { MUTATION_KEYS, QUERY_KEYS } from '@renderer/constants/service-keys.constants'
-import { errorToast, successToast } from '@renderer/lib/toast-wrapper'
+import { successToast } from '@renderer/lib/toast-wrapper'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 /**
@@ -52,9 +52,6 @@ export const useAddMcpServer = () => {
     onSuccess: () => {
       successToast('MCP server added successfully')
       queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.mcpServersFetch] })
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to add MCP server')
     }
   })
 }
@@ -85,9 +82,6 @@ export const useUpdateMcpServer = () => {
           : 'MCP server updated successfully'
       )
       queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.mcpServersFetch] })
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to update MCP server')
     }
   })
 }
@@ -110,9 +104,6 @@ export const useDeleteMcpServer = () => {
     onSuccess: () => {
       successToast('MCP server deleted successfully')
       queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.mcpServersFetch] })
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to delete MCP server')
     }
   })
 }
@@ -132,9 +123,6 @@ export const useTestMcpServer = () => {
     },
     onSuccess: (data) => {
       successToast(data?.message ?? 'Mcp connection tested successfully')
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to connect to MCP server')
     }
   })
 }

@@ -93,8 +93,8 @@ const GeneratedAudioDisplay = ({
         )}
       </div>
 
-      {/* prompt preview */}
-      <p className="text-sm font-medium leading-snug text-foreground line-clamp-2">
+      {/* prompt preview — fixed 2-line height so VirtuosoGrid items never shift height */}
+      <p className="text-sm font-medium leading-snug text-foreground line-clamp-2 h-10">
         {media?.prompt || '—'}
       </p>
 

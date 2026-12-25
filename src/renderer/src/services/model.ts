@@ -13,7 +13,7 @@ import {
 import { ApiError } from '@common/types'
 import { FETCH_MODELS_STALE_TIME } from '@renderer/constants/config.constants'
 import { MUTATION_KEYS, QUERY_KEYS } from '@renderer/constants/service-keys.constants'
-import { errorToast, successToast } from '@renderer/lib/toast-wrapper'
+import { successToast } from '@renderer/lib/toast-wrapper'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 /**
@@ -110,9 +110,6 @@ export function useAddModel() {
       queryClient.invalidateQueries({
         queryKey: [QUERY_KEYS.modelsFetch]
       })
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to add model')
     }
   })
 }
@@ -140,9 +137,6 @@ export function useDeleteModel() {
       queryClient.invalidateQueries({
         queryKey: [QUERY_KEYS.modelsFetch]
       })
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to delete model')
     }
   })
 }
@@ -174,9 +168,6 @@ export function useUpdateModel() {
       queryClient.invalidateQueries({
         queryKey: [QUERY_KEYS.modelsFetch]
       })
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to update model')
     }
   })
 }
@@ -200,9 +191,6 @@ export function useSyncModelCatalog() {
       queryClient.invalidateQueries({
         queryKey: [QUERY_KEYS.modelsFetch]
       })
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to sync model catalog')
     }
   })
 }

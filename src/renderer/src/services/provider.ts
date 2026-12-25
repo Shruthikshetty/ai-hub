@@ -10,7 +10,7 @@ import {
 import { ApiError } from '@common/types'
 import { FETCH_PROVIDERS_STALE_TIME } from '@renderer/constants/config.constants'
 import { MUTATION_KEYS, QUERY_KEYS } from '@renderer/constants/service-keys.constants'
-import { errorToast, successToast } from '@renderer/lib/toast-wrapper'
+import { successToast } from '@renderer/lib/toast-wrapper'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 /**
@@ -55,9 +55,6 @@ export function useUpdateProviderById() {
         queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.modelsFetch] }),
         queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.providersFetch] })
       ])
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to update provider')
     }
   })
 }

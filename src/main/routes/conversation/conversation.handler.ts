@@ -167,10 +167,11 @@ export const updateConversationById: AppRouteHandler<UpdateConversationRoute> = 
   const { id } = c.req.valid('param')
   const body = c.req.valid('json')
 
-  // update the conversation
+  // update the conversation (mark title as custom when explicitly updated)
+  const updateData = body.title !== undefined ? { ...body, isTitleCustom: true } : body
   const [updated] = await db
     .update(conversations)
-    .set(body)
+    .set(updateData)
     .where(eq(conversations.id, id))
     .returning()
 

@@ -9,7 +9,7 @@ import type {
 } from '@common/schemas/image-gen.schema'
 import { ApiError } from '@common/types'
 import { MUTATION_KEYS, QUERY_KEYS } from '@renderer/constants/service-keys.constants'
-import { errorToast, successToast } from '@renderer/lib/toast-wrapper'
+import { successToast } from '@renderer/lib/toast-wrapper'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 /**
@@ -24,9 +24,6 @@ export const useGenerateImage = () => {
         throw response
       }
       return response
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to generate image')
     }
   })
 }
@@ -49,9 +46,6 @@ export const useDeleteGeneratedImage = () => {
       successToast('Image deleted successfully')
       // invalidate media fetch
       queryClient.invalidateQueries({ queryKey: [QUERY_KEYS.mediaFetchInfinite, MEDIA_TYPE[0]] })
-    },
-    onError: (error) => {
-      errorToast(error?.message ?? 'Failed to delete image')
     }
   })
 }
