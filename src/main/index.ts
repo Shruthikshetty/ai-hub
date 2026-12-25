@@ -19,6 +19,7 @@ import { pathToFileURL } from 'node:url'
 import contextMenu from 'electron-context-menu'
 import { getOrCreateEncryptionKey } from './lib/key-manager'
 import { EXT_TO_MIME } from '../common/constants/global.constants'
+import { MAX_RANGE_CHUNK_SIZE } from '../common/constants/config.constants'
 
 // Prevent Node/Undici web stream cancellation race conditions from popping main process error dialogs
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -200,7 +201,7 @@ app.whenReady().then(() => {
           })
         }
 
-        end = Math.min(end, fileSize - 1)
+        end = Math.min(end, fileSize - 1, start + MAX_RANGE_CHUNK_SIZE - 1)
         const chunkSize = end - start + 1
         const ext = path.extname(absolutePath).replace('.', '').toLowerCase()
         const mime = EXT_TO_MIME[ext] ?? 'application/octet-stream'
