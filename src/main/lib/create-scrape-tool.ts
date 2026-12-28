@@ -52,7 +52,7 @@ export function createExternalWebScrapingTool(
 ): Tool<ScrapeToolInput, ScrapeResult | string> {
   return tool<ScrapeToolInput, ScrapeResult | string, Record<string, unknown>>({
     description:
-      'scrape a certain web page given a url , send the url u want to scrap to find more details on the content',
+      'scrape a certain web page given a url , send the url u want to scrap to find more details on the content Note if the page is truncated its due to a max limit do not retry check if the fetched info is enough',
     inputSchema: scrapeToolInputSchema,
     execute: async ({ url, format }) => {
       try {

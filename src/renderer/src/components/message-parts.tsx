@@ -81,6 +81,17 @@ function MessageParts({
                         'search completed details unavailable'}
                     </TaskItem>
                   )
+                case 'tool-scrape':
+                  if (part.state === 'output-available') {
+                    return (
+                      <TaskItem key={`${message.id}-${index}`}>
+                        {typeof part.output === 'string'
+                          ? `scrape failed ${JSON.stringify((part as any)?.input ?? '')}`
+                          : `scraped ${JSON.stringify((part as any)?.input ?? '')}`}
+                      </TaskItem>
+                    )
+                  }
+                  return <Shimmer key={`${message.id}-${index}`}>scraping page ...</Shimmer>
                 case 'tool-profile':
                   if (part.state === 'output-available') {
                     // in case the part.output is string in case of error

@@ -56,6 +56,12 @@ export const conversationToolsSchema = z.object({
       provider: z.string().optional()
     })
     .optional(),
+  scrape: z
+    .object({
+      enabled: z.boolean().default(false),
+      provider: z.string().optional()
+    })
+    .optional(),
   profileAccess: z
     .object({
       enabled: z.boolean().default(false)

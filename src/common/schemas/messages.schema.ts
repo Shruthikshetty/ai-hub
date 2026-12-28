@@ -78,6 +78,11 @@ const SearchToolSchema = ToolInvocationBase.extend({
   type: z.literal('tool-search')
 }).and(ToolStateSchema)
 
+// scrape tool schema
+const ScrapeToolSchema = ToolInvocationBase.extend({
+  type: z.literal('tool-scrape')
+}).and(ToolStateSchema)
+
 // profile access tool schema
 const ProfileAccessToolSchema = ToolInvocationBase.extend({
   type: z.literal('tool-profile')
@@ -101,6 +106,7 @@ export const MessagePartSchema = z.union([
   StepStartUIPartSchema,
   FileUIPartSchema,
   SearchToolSchema,
+  ScrapeToolSchema,
   ProfileAccessToolSchema,
   ImageToolSchema,
   DynamicToolSchema

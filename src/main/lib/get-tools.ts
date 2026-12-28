@@ -19,6 +19,8 @@ import { AnthropicProvider } from '@ai-sdk/anthropic'
 import { MistralProvider } from '@ai-sdk/mistral'
 import { isSearchProviderCompatible } from '../../common/utils/search-provider.util'
 import { createExternalSearchTool, SearchAdapter } from './create-search-tools'
+import { createExternalWebScrapingTool, ScrapeAdapter } from './create-scrape-tool'
+import { jinaReaderScrapeAdapter } from './scrape-adaptor'
 import {
   braveSearchAdapter,
   nanoGptSearchAdapter,
@@ -38,6 +40,10 @@ const EXTERNAL_SEARCH_ADAPTERS: Record<string, SearchAdapter> = {
   ninjachat: ninjaChatSearchAdapter,
   searxng: searxngSearchAdapter,
   tavily: tavilySearchAdapter
+}
+
+const EXTERNAL_SCRAPE_ADAPTERS: Record<string, ScrapeAdapter> = {
+  'jina-reader': jinaReaderScrapeAdapter
 }
 
 // types ------------------------------
@@ -125,6 +131,15 @@ export const getTools = async (
             break
         }
       }
+    }
+  }
+
+  // check for scrape tool
+  if (conversation.tools?.scrape?.enabled) {
+    const provider = conversation.tools.scrape.provider
+    const scrapeAdapter = provider ? EXTERNAL_SCRAPE_ADAPTERS[provider] : undefined
+    if (scrapeAdapter) {
+      tools['scrape'] = createExternalWebScrapingTool(scrapeAdapter)
     }
   }
 

@@ -2,6 +2,7 @@ import axios from 'axios'
 import { decryptText } from '../../common/utils/encryption.util'
 import db from '../db'
 import { ScrapeAdapter, ScrapeRequest, ScrapeResult } from './create-scrape-tool'
+import { handleAdapterError } from './error.util'
 
 // types ---------------------
 
@@ -32,20 +33,19 @@ export async function jinaReaderScrape({
   format = 'markdown',
   signal
 }: ScrapeRequest & { signal?: AbortSignal }): Promise<ScrapeResult> {
-  const providerDetails = await db.query.providers.findFirst({
-    // get the provider details from db
-    where: (providers, { eq }) => eq(providers.provider, 'jina-reader')
+  const tool = await db.query.toolIntegrations.findFirst({
+    where: (t, { eq }) => eq(t.key, 'jina-reader')
   })
 
   // if disabled
-  if (!providerDetails?.enabled) {
-    throw new Error('Jina Reader provider is not enabled.')
+  if (!tool || !tool.enabled) {
+    throw new Error('Jina Reader scrape tool is not enabled.')
   }
 
   let apiKey: string | null = null
-  if (providerDetails.apiKey) {
+  if (tool.apiKey) {
     // decrypt api key
-    apiKey = decryptText(providerDetails.apiKey)
+    apiKey = decryptText(tool.apiKey)
     if (!apiKey) {
       throw new Error('Failed to read Jina api key from db')
     }
@@ -73,10 +73,7 @@ export async function jinaReaderScrape({
       source: 'jina-reader'
     }
   } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(`Jina Reader scrape failed (HTTP ${error.message ?? 'network error'}).`)
-    }
-    throw new Error('Something went wrong while scraping using Jina Reader.')
+    handleAdapterError(error, 'Jina Reader')
   }
 }
 

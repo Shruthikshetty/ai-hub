@@ -20,6 +20,20 @@ export const chatToolsValidationSchema = z.object({
         })
       }
     }),
+  scrape: z
+    .object({
+      enabled: z.boolean(),
+      provider: z.string()
+    })
+    .superRefine((data, ctx) => {
+      if (data.enabled && !data.provider) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Provider is required when scraping is enabled',
+          path: ['provider']
+        })
+      }
+    }),
   imageGeneration: z
     .object({
       enabled: z.boolean(),

@@ -31,7 +31,7 @@ function WalkthroughInfoDialog() {
     // early return
     if (isShown || !providers?.data) return
 
-    const hasEnabledProvider = providers.data.some((provider) => provider.enabled && !provider.hide)
+    const hasEnabledProvider = providers.data.some((provider) => provider.enabled)
 
     if (!hasEnabledProvider) {
       // eslint-disable-next-line react-hooks/set-state-in-effect

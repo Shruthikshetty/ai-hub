@@ -4,7 +4,7 @@ import { Button } from '@renderer/components/ui/button'
 import { useFetchMcpServers } from '@renderer/services/mcp'
 import { useFetchToolIntegrations } from '@renderer/services/tool-integration'
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 
 /**
  * tools and Api's tab
@@ -17,8 +17,23 @@ const ToolsTab = () => {
   const { data: mcpServersData } = useFetchMcpServers()
   // hook to fetch all the tools
   const { data: toolIntegrationData } = useFetchToolIntegrations()
-  // search tools data
-  const searchToolsData = toolIntegrationData?.data?.filter((tool) => tool.category === 'search')
+  // group tool integrations by category in a single pass
+  const { searchToolsData, scrapeToolsData } = useMemo(() => {
+    const tools = toolIntegrationData?.data ?? []
+    const search: typeof tools = []
+    const scrape: typeof tools = []
+
+    // extract tools by category
+    for (const tool of tools) {
+      if (tool.category === 'search') {
+        search.push(tool)
+      } else if (tool.category === 'scrape') {
+        scrape.push(tool)
+      }
+    }
+
+    return { searchToolsData: search, scrapeToolsData: scrape }
+  }, [toolIntegrationData?.data])
   // get list of mcp's
   return (
     <div className="h-full w-full px-[5%] py-5 flex flex-col gap-5 overflow-auto">
@@ -38,6 +53,20 @@ const ToolsTab = () => {
           ? searchToolsData.map((tool) => <SearchToolCard key={tool.id} data={tool} />)
           : null}
         {/* No empty case since tools are pre configured*/}
+      </div>
+
+      {/* Web Scraping Api's */}
+      <div>
+        <h2 className="text-lg font-semibold">Web Scraping Api&apos;s</h2>
+        <p className="text-base text-muted-foreground">
+          Connect web scraping tools so your agent can read full content from URLs.
+        </p>
+      </div>
+      <div className="gap-5 flex flex-col">
+        {/* list of all scrape tools */}
+        {scrapeToolsData && scrapeToolsData.length > 0
+          ? scrapeToolsData.map((tool) => <SearchToolCard key={tool.id} data={tool} />)
+          : null}
       </div>
 
       {/* MCP section */}

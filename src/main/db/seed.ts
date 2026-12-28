@@ -51,7 +51,7 @@ export async function seed(): Promise<void> {
             description: tool.description,
             siteUrl: tool.siteUrl,
             serverUrl: tool.serverUrl,
-            requiresApiKey: tool.requiresApiKey,
+            apiKeyMode: tool.apiKeyMode,
             requiresUrl: tool.requiresUrl,
             config: tool.defaultConfig
           })

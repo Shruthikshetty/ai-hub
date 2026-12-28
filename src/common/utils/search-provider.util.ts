@@ -24,7 +24,7 @@ type ToolIntegrationEntry = {
   hidden?: boolean | null
   apiKey?: string | null
   serverUrl?: string | null
-  requiresApiKey?: boolean
+  apiKeyMode?: 'required' | 'optional' | 'none'
   requiresUrl?: boolean
 }
 
@@ -86,11 +86,11 @@ export function getAvailableSearchProviders({
 
   // adding all the tools that are universal providers
   for (const integration of toolIntegrations) {
-    const requiresApiKey = integration.requiresApiKey ?? true
+    const apiKeyMode = integration.apiKeyMode ?? 'required'
     const requiresUrl = integration.requiresUrl ?? false
     // check if the required fields are filled
     const isConfigured =
-      (!requiresApiKey || Boolean(integration.apiKey)) &&
+      (apiKeyMode !== 'required' || Boolean(integration.apiKey)) &&
       (!requiresUrl || Boolean(integration.serverUrl?.trim()))
 
     if (

@@ -58,7 +58,7 @@ export const patchToolIntegration: AppRouteHandler<PatchToolIntegrationRoute> = 
   } else if (body.apiKey === null || body.apiKey === '') {
     // if api key is null/empty it means user wants to delete the api key
     updateData.apiKey = null
-    if (existing.requiresApiKey) {
+    if (existing.apiKeyMode === 'required') {
       updateData.enabled = false
     }
   }
