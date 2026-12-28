@@ -32,6 +32,7 @@ export function createExternalSearchTool(
   adaptor: SearchAdapter,
   defaultMaxResults?: number
 ): Tool<{ query: string }, SearchResult[] | string> {
+  // today date for grounding upto date info
   const today = new Date().toISOString().split('T')[0]
 
   return tool({
