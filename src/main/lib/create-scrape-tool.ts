@@ -47,7 +47,7 @@ export type ScrapeAdapter = {
 /**
  * custom scrape tool for providers not having their own scrape tool
  */
-export function createExternalSearchTool(
+export function createExternalWebScrapingTool(
   adapter: ScrapeAdapter
 ): Tool<ScrapeToolInput, ScrapeResult | string> {
   return tool<ScrapeToolInput, ScrapeResult | string, Record<string, unknown>>({
