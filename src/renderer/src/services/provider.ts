@@ -16,9 +16,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 /**
  * service to fetch all the provider data
  */
-export function useFetchProviders() {
+export function useFetchProviders(enabled = true) {
   return useQuery<FetchAllProvidersResponseSchemaType, ApiError>({
     queryKey: [QUERY_KEYS.providersFetch],
+    enabled: enabled,
     queryFn: async () => {
       const response = await window.api.request('/api/provider', 'GET')
       if (!response.success) {

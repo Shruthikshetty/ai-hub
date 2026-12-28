@@ -15,6 +15,7 @@ import {
 } from '@renderer/constants/screen.constants'
 import { Button } from '@renderer/components/ui/button'
 import { useNavigate } from 'react-router'
+import WalkthroughInfoDialog from '@renderer/components/walkthrough-info-dialog'
 
 // this is the main page of the app
 function HomePage(): React.JSX.Element {
@@ -98,6 +99,8 @@ function HomePage(): React.JSX.Element {
           Configure Providers
         </Button>
       </div>
+      {/* info dialog for new users / one with no providers set */}
+      <WalkthroughInfoDialog />
     </div>
   )
 }
