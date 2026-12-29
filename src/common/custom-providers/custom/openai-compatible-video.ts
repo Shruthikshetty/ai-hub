@@ -10,8 +10,8 @@
  * https://ai-sdk.dev/docs/ai-sdk-core/video-generation
  * https://ai-sdk.dev/docs/reference/ai-sdk-core/generate-video
  */
-import axios from 'axios'
-import type { Experimental_VideoModelV4 } from '@ai-sdk/provider'
+import axios, { type AxiosResponse } from 'axios'
+import { APICallError, type Experimental_VideoModelV4 } from '@ai-sdk/provider'
 
 // types ---------------------
 export interface OpenAICompatibleVideoModelConfig {
@@ -48,6 +48,48 @@ function extractErrorMessage(error: VideoJobResponse['error']): string {
   if (!error) return 'Video generation failed'
   if (typeof error === 'string') return error
   return error.message || error.code || 'Video generation failed'
+}
+
+async function withAPICallError<T>(
+  request: () => Promise<AxiosResponse<T>>,
+  url: string,
+  requestBodyValues: unknown = {}
+): Promise<AxiosResponse<T>> {
+  try {
+    return await request()
+  } catch (error) {
+    if (axios.isAxiosError(error) && error.response && !axios.isCancel(error)) {
+      const { status, headers, data } = error.response
+      // ai sdk needs headers to be Record<string, string>
+      const responseHeaders = Object.fromEntries(
+        Object.entries(headers ?? {})
+          .filter(([, v]) => v != null)
+          .map(([k, v]) => [k, Array.isArray(v) ? v.join(', ') : String(v)])
+      )
+      // ai sdk needs response body to be string | undefined
+      let responseBody: string | undefined
+      if (typeof data === 'string') {
+        responseBody = data
+      } else if (data instanceof ArrayBuffer) {
+        // when download fails can return buffer
+        responseBody = new TextDecoder().decode(data)
+      } else if (data != null) {
+        responseBody = JSON.stringify(data)
+      }
+
+      // throw ai sdk error
+      throw new APICallError({
+        message: error.message,
+        url,
+        requestBodyValues,
+        statusCode: status,
+        responseHeaders,
+        responseBody,
+        cause: error
+      })
+    }
+    throw error
+  }
 }
 
 // class ----------------
@@ -93,13 +135,19 @@ export class OpenAICompatibleVideoModel implements Experimental_VideoModelV4 {
     }
 
     // make the api call
-    const res = await axios.post<VideoJobResponse>(`${this.baseURL}/videos`, body, {
-      headers: {
-        'Content-Type': 'application/json',
-        ...normalizeHeaders(this.apiKey, { ...this.defaultHeaders, ...options.headers })
-      },
-      signal: options.abortSignal
-    })
+    const startUrl = `${this.baseURL}/videos`
+    const res = await withAPICallError(
+      () =>
+        axios.post<VideoJobResponse>(startUrl, body, {
+          headers: {
+            'Content-Type': 'application/json',
+            ...normalizeHeaders(this.apiKey, { ...this.defaultHeaders, ...options.headers })
+          },
+          signal: options.abortSignal
+        }),
+      startUrl,
+      body
+    )
 
     // get video id
     const videoId = res.data?.id
@@ -144,10 +192,11 @@ export class OpenAICompatibleVideoModel implements Experimental_VideoModelV4 {
     const encodedId = encodeURIComponent(videoId) // safely encode video id into url
 
     // make status check call
-    const statusRes = await axios.get<VideoJobResponse>(`${this.baseURL}/videos/${encodedId}`, {
-      headers,
-      signal: options.abortSignal
-    })
+    const statusUrl = `${this.baseURL}/videos/${encodedId}`
+    const statusRes = await withAPICallError(
+      () => axios.get<VideoJobResponse>(statusUrl, { headers, signal: options.abortSignal }),
+      statusUrl
+    )
 
     const job = statusRes.data
     const status = job?.status
@@ -178,11 +227,16 @@ export class OpenAICompatibleVideoModel implements Experimental_VideoModelV4 {
     }
 
     // download video content when generation is completed
-    const contentRes = await axios.get<ArrayBuffer>(`${this.baseURL}/videos/${encodedId}/content`, {
-      headers,
-      responseType: 'arraybuffer',
-      signal: options.abortSignal
-    })
+    const contentUrl = `${this.baseURL}/videos/${encodedId}/content`
+    const contentRes = await withAPICallError(
+      () =>
+        axios.get<ArrayBuffer>(contentUrl, {
+          headers,
+          responseType: 'arraybuffer',
+          signal: options.abortSignal
+        }),
+      contentUrl
+    )
 
     const contentType = contentRes.headers['content-type']
     const mediaType = typeof contentType === 'string' ? contentType : 'video/mp4'
