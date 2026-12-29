@@ -397,7 +397,7 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     siteUrl: 'https://dashboard.exa.ai/home',
     docsLabel: 'Get Exa API key',
     serverUrl: null,
-    apiKeyMode: 'optional',
+    apiKeyMode: 'required',
     requiresUrl: false,
     defaultConfig: { maxResults: 5, exaType: 'auto' }
   },
