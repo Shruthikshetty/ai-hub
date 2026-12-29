@@ -71,11 +71,22 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
       const trimmedKey = value.apiKey?.trim() ?? ''
       const trimmedUrl = value.serverUrl?.trim() ?? ''
 
-      const hasKeyUpdate = showApiKeyField && isKeyEditing && Boolean(trimmedKey)
-      const hasUrlUpdate = data.requiresUrl && trimmedUrl !== (data.serverUrl ?? '')
+      // build apiKey payload only when the user actually edited the key
+      let apiKeyPayload: { apiKey?: string | null } = {}
+
+      if (showApiKeyField && isKeyEditing) {
+        if (trimmedKey) {
+          apiKeyPayload = { apiKey: trimmedKey }
+        } else if (!isApiKeyRequired && data.apiKey) {
+          apiKeyPayload = { apiKey: null }
+        }
+      }
+
+      const hasKeyChange = 'apiKey' in apiKeyPayload
+      const hasUrlChange = data.requiresUrl && trimmedUrl !== (data.serverUrl ?? '')
 
       // if already enabled and nothing changed, close without making a request
-      if (data.enabled && !hasKeyUpdate && !hasUrlUpdate) {
+      if (data.enabled && !hasKeyChange && !hasUrlChange) {
         onClose()
         return
       }
@@ -85,7 +96,7 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
         {
           id: data.id,
           data: {
-            ...(hasKeyUpdate ? { apiKey: trimmedKey } : {}),
+            ...apiKeyPayload,
             ...(data.requiresUrl ? { serverUrl: trimmedUrl } : {}),
             enabled: true
           }

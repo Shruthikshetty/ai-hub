@@ -91,7 +91,13 @@ function MessageParts({
                       </TaskItem>
                     )
                   }
-                  return <Shimmer key={`${message.id}-${index}`}>scraping page ...</Shimmer>
+                  if (part.state === 'output-error') {
+                    return <TaskItem key={`${message.id}-${index}`}>scrape failed</TaskItem>
+                  }
+                  if (part.state === 'input-streaming' || part.state === 'input-available') {
+                    return <Shimmer key={`${message.id}-${index}`}>scraping page ...</Shimmer>
+                  }
+                  return null
                 case 'tool-profile':
                   if (part.state === 'output-available') {
                     // in case the part.output is string in case of error

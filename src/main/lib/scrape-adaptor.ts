@@ -1,10 +1,14 @@
-import axios from 'axios'
+import axios, { AxiosResponse } from 'axios'
 import { decryptText } from '../../common/utils/encryption.util'
 import db from '../db'
 import { ScrapeAdapter, ScrapeRequest, ScrapeResult } from './create-scrape-tool'
 import { handleAdapterError } from './error.util'
 
 // types ---------------------
+
+type JinaReaderRequest = {
+  url: string
+}
 
 type JinaReaderResponse = {
   code?: number
@@ -53,14 +57,23 @@ export async function jinaReaderScrape({
 
   try {
     // call api
-    const res = await axios.get<JinaReaderResponse>(`https://r.jina.ai/${url}`, {
-      headers: {
-        Accept: 'application/json',
-        'X-Return-Format': format,
-        ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {})
-      },
-      signal
-    })
+    const res = await axios.post<
+      JinaReaderResponse,
+      AxiosResponse<JinaReaderResponse>,
+      JinaReaderRequest
+    >(
+      'https://r.jina.ai/',
+      { url },
+      {
+        headers: {
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+          'X-Return-Format': format,
+          ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {})
+        },
+        signal
+      }
+    )
 
     // get the response
     const data = res.data?.data
