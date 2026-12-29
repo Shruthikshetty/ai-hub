@@ -20,6 +20,7 @@ import { createElevenLabs } from '@ai-sdk/elevenlabs'
 import { createCohere } from '@ai-sdk/cohere'
 import { createAlibaba } from '../../common/custom-providers/alibaba'
 import { createNinjaChat } from '../../common/custom-providers/ninjachat'
+import { createOpenAICompatibleVideoModel } from '../../common/custom-providers/custom/openai-compatible-video'
 import { parseVertexCredentials } from '../../common/utils/provider.util'
 import { createAuthVideoDownloadFn } from './video-gen-download'
 
@@ -161,8 +162,14 @@ export async function getProviderInstanceModel({
         baseURL,
         apiKey: 'none' // @TODO: does not support auth
       })
-      // assign imageModel to image such that our handlers are not disturbed
-      Object.assign(customInstance, { image: customInstance.imageModel })
+      // assign imageModel and OpenAI-compatible /videos adapter
+      Object.assign(customInstance, {
+        image: customInstance.imageModel,
+        video: createOpenAICompatibleVideoModel({
+          provider: 'custom',
+          baseURL
+        })
+      })
       return customInstance
     }
     case 'poe': {

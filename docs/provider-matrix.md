@@ -2,6 +2,8 @@
 
 This document tracks the capabilities of various AI providers integrated into the AI Hub. It serves as a reference for which features (Chat, Tool Calling, Image Generation, Video Generation, and TTS) are currently supported and functional for each provider within the application.
 
+Google Vertex AI :- express model only allowed
+
 ## Legend
 
 - ✓ : Supported and functional
