@@ -52,3 +52,6 @@ publish:
 extraResources:
   - from: src/main/db/migrations
     to: migrations
+    filter:
+      - '*.sql'
+      - 'meta/_journal.json'

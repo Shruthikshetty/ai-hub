@@ -1,0 +1,1 @@
+ALTER TABLE `tool_integrations` DROP COLUMN `requires_api_key`;

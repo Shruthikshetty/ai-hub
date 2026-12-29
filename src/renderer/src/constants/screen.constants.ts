@@ -237,3 +237,21 @@ export const MODEL_CAPABILITY_OPTIONS = [
   { key: 'supportsStreaming', label: 'Streaming' },
   { key: 'supportsSystemPrompt', label: 'System Prompt' }
 ] as const
+
+// steps shown in the first-run walkthrough dialog when no provider is configured
+export const WALKTHROUGH_DIALOG_STEPS = [
+  {
+    title: 'Add a cloud provider',
+    description:
+      'Paste an API key for Open Router, Google Ai Studio, Open AI, or another cloud provider.'
+  },
+  {
+    title: 'Or connect a local provider',
+    description: 'Enter the server URL for Ollama, for example http://localhost:11434.'
+  },
+  {
+    title: 'Choose your models',
+    description:
+      'Open Settings → Catalog to pick which models appear in Chat with the eye icon, or add your own custom models (for example, local models).'
+  }
+] as const

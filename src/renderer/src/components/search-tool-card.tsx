@@ -53,6 +53,8 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
   const { mutate: updateToolIntegrationMutation, isPending } = useUpdateToolIntegrationById()
 
   // form for updating the tool integration
+  const showApiKeyField = data.apiKeyMode !== 'none'
+  const isApiKeyRequired = data.apiKeyMode === 'required'
   const form = useForm({
     defaultValues: {
       apiKey: data.apiKey ?? '',
@@ -61,7 +63,7 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
     validators: {
       onSubmit: createToolIntegrationFormValidationSchema({
         hasExistingApiKey: Boolean(data.apiKey),
-        requiresApiKey: data.requiresApiKey,
+        apiKeyMode: data.apiKeyMode,
         requiresUrl: data.requiresUrl
       })
     },
@@ -69,11 +71,22 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
       const trimmedKey = value.apiKey?.trim() ?? ''
       const trimmedUrl = value.serverUrl?.trim() ?? ''
 
-      const hasKeyUpdate = data.requiresApiKey && isKeyEditing && Boolean(trimmedKey)
-      const hasUrlUpdate = data.requiresUrl && trimmedUrl !== (data.serverUrl ?? '')
+      // build apiKey payload only when the user actually edited the key
+      let apiKeyPayload: { apiKey?: string | null } = {}
+
+      if (showApiKeyField && isKeyEditing) {
+        if (trimmedKey) {
+          apiKeyPayload = { apiKey: trimmedKey }
+        } else if (!isApiKeyRequired && data.apiKey) {
+          apiKeyPayload = { apiKey: null }
+        }
+      }
+
+      const hasKeyChange = 'apiKey' in apiKeyPayload
+      const hasUrlChange = data.requiresUrl && trimmedUrl !== (data.serverUrl ?? '')
 
       // if already enabled and nothing changed, close without making a request
-      if (data.enabled && !hasKeyUpdate && !hasUrlUpdate) {
+      if (data.enabled && !hasKeyChange && !hasUrlChange) {
         onClose()
         return
       }
@@ -83,7 +96,7 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
         {
           id: data.id,
           data: {
-            ...(hasKeyUpdate ? { apiKey: trimmedKey } : {}),
+            ...apiKeyPayload,
             ...(data.requiresUrl ? { serverUrl: trimmedUrl } : {}),
             enabled: true
           }
@@ -139,13 +152,15 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
             </form.Field>
           ) : null}
 
-          {data.requiresApiKey ? (
+          {showApiKeyField ? (
             <form.Field name="apiKey">
               {(field) => {
                 const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
                 return (
                   <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor={`tool-${data.id}-${field.name}`}>API Key</FieldLabel>
+                    <FieldLabel htmlFor={`tool-${data.id}-${field.name}`}>
+                      {isApiKeyRequired ? 'API Key' : 'API Key (Optional)'}
+                    </FieldLabel>
                     <div className="flex gap-2">
                       <Input
                         id={`tool-${data.id}-${field.name}`}
@@ -242,7 +257,7 @@ function DisplayDetails({ data, onEdit }: { data: ToolIntegrationItem; onEdit: (
       id: data.id,
       data: {
         enabled: false,
-        ...(data.requiresApiKey ? { apiKey: null } : {}),
+        ...(data.apiKeyMode !== 'none' ? { apiKey: null } : {}),
         ...(data.requiresUrl ? { serverUrl: null } : {}),
         hidden: false,
         ...(defaultConfig ? { config: defaultConfig } : {})
@@ -347,10 +362,14 @@ function DisplayDetails({ data, onEdit }: { data: ToolIntegrationItem; onEdit: (
               <b>Server URL:</b> {data.serverUrl ? data.serverUrl : 'No server URL configured'}
             </p>
           ) : null}
-          {data.requiresApiKey ? (
+          {data.apiKeyMode !== 'none' ? (
             <p className="text-sm text-muted-foreground">
               <b>API Key:</b>{' '}
-              {data.apiKey ? hiddenText(data.apiKey, 4, 2) : 'No API key configured'}
+              {data.apiKey
+                ? hiddenText(data.apiKey, 4, 2)
+                : data.apiKeyMode === 'required'
+                  ? 'No API key configured'
+                  : 'Optional (not configured)'}
             </p>
           ) : null}
         </div>

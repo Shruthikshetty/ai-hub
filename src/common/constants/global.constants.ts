@@ -366,7 +366,14 @@ export const PROVIDERS_WITH_SEARCH_TOOL = new Set<string>([
   ...UNIVERSAL_SEARCH_PROVIDERS
 ])
 
-export const TOOL_INTEGRATION_KEYS = ['brave', 'exa', 'firecrawl', 'searxng', 'tavily'] as const
+export const TOOL_INTEGRATION_KEYS = [
+  'brave',
+  'exa',
+  'firecrawl',
+  'searxng',
+  'tavily',
+  'jina-reader'
+] as const
 export const EXA_SEARCH_TYPES = ['auto', 'neural', 'keyword'] as const
 
 export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
@@ -378,7 +385,7 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     siteUrl: 'https://api-dashboard.search.brave.com/app/dashboard',
     docsLabel: 'Get Brave API key',
     serverUrl: null,
-    requiresApiKey: true,
+    apiKeyMode: 'required',
     requiresUrl: false,
     defaultConfig: { maxResults: 5 }
   },
@@ -390,7 +397,7 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     siteUrl: 'https://dashboard.exa.ai/home',
     docsLabel: 'Get Exa API key',
     serverUrl: null,
-    requiresApiKey: true,
+    apiKeyMode: 'required',
     requiresUrl: false,
     defaultConfig: { maxResults: 5, exaType: 'auto' }
   },
@@ -402,7 +409,7 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     siteUrl: 'https://www.firecrawl.dev/app',
     docsLabel: 'Get Firecrawl API key',
     serverUrl: null,
-    requiresApiKey: true,
+    apiKeyMode: 'required',
     requiresUrl: false,
     defaultConfig: { maxResults: 5 }
   },
@@ -414,7 +421,7 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     siteUrl: 'https://docs.searxng.org',
     docsLabel: 'SearXNG Docs',
     serverUrl: null,
-    requiresApiKey: false,
+    apiKeyMode: 'none',
     requiresUrl: true,
     defaultConfig: { maxResults: 5 }
   },
@@ -426,9 +433,21 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     siteUrl: 'https://app.tavily.com/home',
     docsLabel: 'Get Tavily API key',
     serverUrl: null,
-    requiresApiKey: true,
+    apiKeyMode: 'required',
     requiresUrl: false,
     defaultConfig: { maxResults: 5 }
+  },
+  {
+    key: 'jina-reader',
+    name: 'Jina Reader',
+    category: 'scrape',
+    description: 'Converts any URL into clean, LLM-ready markdown.',
+    siteUrl: 'https://jina.ai/reader/',
+    docsLabel: 'Jina Reader Docs',
+    serverUrl: null,
+    apiKeyMode: 'optional',
+    requiresUrl: false,
+    defaultConfig: {}
   }
 ] as const
 

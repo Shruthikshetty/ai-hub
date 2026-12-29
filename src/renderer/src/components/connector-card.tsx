@@ -99,6 +99,10 @@ const ConnectorCard = ({
           enabled: connector.tools?.search?.enabled ?? false,
           provider: connector.tools?.search?.provider ?? ''
         },
+        scrape: {
+          enabled: connector.tools?.scrape?.enabled ?? false,
+          provider: connector.tools?.scrape?.provider ?? ''
+        },
         profileAccess: {
           enabled: connector.tools?.profileAccess?.enabled ?? false
         },
@@ -153,16 +157,31 @@ const ConnectorCard = ({
       ),
     [textModelsData?.data, selectedProvider, selectedModelId]
   )
-  const searchProvidersOptions = useMemo(
-    () =>
-      getAvailableSearchProviders({
+  const { searchProvidersOptions, scrapeProvidersOptions } = useMemo(() => {
+    const searchIntegrations: NonNullable<typeof toolIntegrations>['data'] = []
+    const scrapeOptions: Array<{ value: string; label: string }> = []
+
+    // loop through once to populate both search and enabled scrape options
+    for (const tool of toolIntegrations?.data ?? []) {
+      if (tool.category === 'search') {
+        searchIntegrations.push(tool)
+      } else if (tool.category === 'scrape' && tool.enabled && !tool.hidden) {
+        scrapeOptions.push({
+          value: tool.key,
+          label: tool.name?.trim() || tool.key
+        })
+      }
+    }
+
+    return {
+      searchProvidersOptions: getAvailableSearchProviders({
         providers: providers?.data,
-        toolIntegrations:
-          toolIntegrations?.data?.filter((tool) => tool.category === 'search') ?? [],
+        toolIntegrations: searchIntegrations,
         activeModelProvider: selectedProvider
       }),
-    [providers?.data, selectedProvider, toolIntegrations?.data]
-  )
+      scrapeProvidersOptions: scrapeOptions
+    }
+  }, [providers?.data, selectedProvider, toolIntegrations?.data])
 
   return (
     <Card className="pt-0 shrink-0">
@@ -490,6 +509,98 @@ const ConnectorCard = ({
                       }}
                     </form.Subscribe>
 
+                    {/* Web Scraping tool */}
+                    <form.Field name="tools.scrape.enabled">
+                      {(field) => {
+                        const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
+                        return (
+                          <Field data-invalid={isInvalid}>
+                            {scrapeProvidersOptions.length === 0 ? (
+                              <p className="text-xs text-destructive">
+                                ❗Note : Configure web scraping tools in settings tab to scrape URLs
+                                with any model
+                              </p>
+                            ) : null}
+                            <div className="flex flex-row items-center justify-between">
+                              <FieldLabel className="text-sm font-semibold" htmlFor={field.name}>
+                                Web Scraping
+                              </FieldLabel>
+                              <Switch
+                                id={field.name}
+                                name={field.name}
+                                checked={field.state.value}
+                                disabled={scrapeProvidersOptions.length === 0 && !field.state.value}
+                                onCheckedChange={(value) => {
+                                  field.handleChange(value)
+                                  if (!value) {
+                                    form.setFieldValue('tools.scrape.provider', '')
+                                  } else if (scrapeProvidersOptions.length === 1) {
+                                    form.setFieldValue(
+                                      'tools.scrape.provider',
+                                      scrapeProvidersOptions[0].value
+                                    )
+                                  }
+                                }}
+                              />
+                            </div>
+                            {isInvalid && <FieldError errors={field.state.meta.errors} />}
+                          </Field>
+                        )
+                      }}
+                    </form.Field>
+                    <form.Subscribe selector={(state) => state.values.tools.scrape.enabled}>
+                      {(isScrapeEnabled) => {
+                        if (!isScrapeEnabled) return null
+                        return (
+                          <form.Field name="tools.scrape.provider">
+                            {(field) => {
+                              const isProviderUnavailable =
+                                Boolean(field.state.value) &&
+                                !scrapeProvidersOptions.some(
+                                  (option) => option.value === field.state.value
+                                )
+
+                              return (
+                                <Field className="flex flex-col gap-1 my-2 animate-in fade-in slide-in-from-top-1">
+                                  <Select
+                                    onValueChange={(value) => field.handleChange(value)}
+                                    value={isProviderUnavailable ? '' : field.state.value}
+                                    disabled={scrapeProvidersOptions.length === 0}
+                                  >
+                                    <SelectTrigger>
+                                      <SelectValue
+                                        placeholder={
+                                          isProviderUnavailable
+                                            ? `${field.state.value} (disabled)`
+                                            : 'Select a provider'
+                                        }
+                                      />
+                                    </SelectTrigger>
+                                    <SelectContent>
+                                      {scrapeProvidersOptions.map((provider) => (
+                                        <SelectItem key={provider.value} value={provider.value}>
+                                          {provider.label}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectContent>
+                                  </Select>
+                                  {field.state.meta.isTouched && field.state.meta.errors && (
+                                    <FieldError errors={field.state.meta.errors} />
+                                  )}
+                                  {isProviderUnavailable ? (
+                                    <p className="text-xs text-destructive">
+                                      Saved scrape provider ({field.state.value}) is disabled or
+                                      unavailable.
+                                    </p>
+                                  ) : null}
+                                </Field>
+                              )
+                            }}
+                          </form.Field>
+                        )
+                      }}
+                    </form.Subscribe>
+
                     {/* Image generation tool */}
                     <form.Field name="tools.imageGeneration.enabled">
                       {(field) => {
@@ -739,6 +850,7 @@ const ConnectorCard = ({
               if (activeModel?.capabilities?.functionCalling === false) {
                 form.setFieldValue('tools', {
                   search: { enabled: false, provider: '' },
+                  scrape: { enabled: false, provider: '' },
                   profileAccess: { enabled: false },
                   imageGeneration: { enabled: false, provider: '', modelId: '' }
                 })

@@ -6,11 +6,11 @@ import { z } from 'zod'
  */
 export const createToolIntegrationFormValidationSchema = ({
   hasExistingApiKey = false,
-  requiresApiKey = true,
+  apiKeyMode = 'required',
   requiresUrl = false
 }: {
   hasExistingApiKey?: boolean
-  requiresApiKey?: boolean
+  apiKeyMode?: 'required' | 'optional' | 'none'
   requiresUrl?: boolean
 } = {}) =>
   z
@@ -20,7 +20,7 @@ export const createToolIntegrationFormValidationSchema = ({
     })
     .superRefine((data, ctx) => {
       const trimmedKey = data.apiKey?.trim() ?? ''
-      if (requiresApiKey && !trimmedKey && !hasExistingApiKey) {
+      if (apiKeyMode === 'required' && !trimmedKey && !hasExistingApiKey) {
         ctx.addIssue({
           code: 'custom',
           message: 'API key is required',
