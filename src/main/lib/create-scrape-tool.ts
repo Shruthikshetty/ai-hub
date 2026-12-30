@@ -10,20 +10,13 @@ import { DEFAULT_MAX_SCRAPE_LENGTH, DEFAULT_SCRAPE_TIMEOUT } from '../constants/
 // schemas ----------------
 
 export const scrapeToolInputSchema = z.object({
-  url: z.url('u must provide a valid url').describe('the url to be scraped'),
-  format: z
-    .enum(['markdown', 'text'])
-    .optional()
-    .describe(
-      'use markdown by default for structure use text if plain text is required when markdown is not clear'
-    )
+  url: z.url('u must provide a valid url').describe('the url to be scraped')
 })
 
 // types ----------------
 
 export type ScrapeRequest = {
   url: string
-  format?: 'markdown' | 'text' // default to 'markdown'
 }
 
 export type ScrapeToolInput = z.infer<typeof scrapeToolInputSchema>
@@ -32,8 +25,8 @@ export type ScrapeResult = {
   url: string // final URL
   title?: string
   description?: string
-  content: string // extracted body (markdown or text)
-  source?: string //'jina-reader' | 'crawl4ai'
+  content: string // extracted body (markdown)
+  source?: string //'jina-reader' | 'crawl4ai-scraping'
   truncated?: boolean // tells the model content was cut off
 }
 
@@ -54,12 +47,11 @@ export function createExternalWebScrapingTool(
     description:
       'scrape a certain web page given a url , send the url u want to scrap to find more details on the content Note if the page is truncated its due to a max limit do not retry check if the fetched info is enough',
     inputSchema: scrapeToolInputSchema,
-    execute: async ({ url, format }) => {
+    execute: async ({ url }) => {
       try {
         const result = await adapter.scrape(
           {
-            url,
-            format: format ?? 'markdown'
+            url
           },
           AbortSignal.timeout(DEFAULT_SCRAPE_TIMEOUT)
         )
