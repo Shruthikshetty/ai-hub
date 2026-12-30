@@ -71,7 +71,7 @@ export const patchToolIntegration: AppRouteHandler<PatchToolIntegrationRoute> = 
     } else {
       // if server url is cleared disable only if this tool requires a url
       updateData.serverUrl = null
-      if (existing.requiresUrl) {
+      if (existing.serverUrlMode === 'required') {
         updateData.enabled = false
       }
     }

@@ -7,11 +7,11 @@ import { z } from 'zod'
 export const createToolIntegrationFormValidationSchema = ({
   hasExistingApiKey = false,
   apiKeyMode = 'required',
-  requiresUrl = false
+  serverUrlMode = 'none'
 }: {
   hasExistingApiKey?: boolean
   apiKeyMode?: 'required' | 'optional' | 'none'
-  requiresUrl?: boolean
+  serverUrlMode?: 'required' | 'optional' | 'none'
 } = {}) =>
   z
     .object({
@@ -29,20 +29,22 @@ export const createToolIntegrationFormValidationSchema = ({
       }
 
       const trimmedUrl = data.serverUrl?.trim() ?? ''
-      if (requiresUrl) {
-        if (!trimmedUrl) {
-          ctx.addIssue({
-            code: 'custom',
-            message: 'Server URL is required',
-            path: ['serverUrl']
-          })
-        } else if (!z.url({ protocol: /^https?$/ }).safeParse(trimmedUrl).success) {
-          ctx.addIssue({
-            code: 'custom',
-            message: 'Server URL must be a valid http:// or https:// URL',
-            path: ['serverUrl']
-          })
-        }
+      if (serverUrlMode === 'required' && !trimmedUrl) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Server URL is required',
+          path: ['serverUrl']
+        })
+      } else if (
+        serverUrlMode !== 'none' &&
+        trimmedUrl &&
+        !z.url({ protocol: /^https?$/ }).safeParse(trimmedUrl).success
+      ) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'Server URL must be a valid http:// or https:// URL',
+          path: ['serverUrl']
+        })
       }
     })
 

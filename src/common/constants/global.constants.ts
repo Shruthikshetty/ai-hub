@@ -386,7 +386,7 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     docsLabel: 'Get Brave API key',
     serverUrl: null,
     apiKeyMode: 'required',
-    requiresUrl: false,
+    serverUrlMode: 'none',
     defaultConfig: { maxResults: 5 }
   },
   {
@@ -398,7 +398,7 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     docsLabel: 'Get Exa API key',
     serverUrl: null,
     apiKeyMode: 'required',
-    requiresUrl: false,
+    serverUrlMode: 'none',
     defaultConfig: { maxResults: 5, exaType: 'auto' }
   },
   {
@@ -410,7 +410,7 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     docsLabel: 'Get Firecrawl API key',
     serverUrl: null,
     apiKeyMode: 'required',
-    requiresUrl: false,
+    serverUrlMode: 'none',
     defaultConfig: { maxResults: 5 }
   },
   {
@@ -422,7 +422,7 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     docsLabel: 'SearXNG Docs',
     serverUrl: null,
     apiKeyMode: 'none',
-    requiresUrl: true,
+    serverUrlMode: 'required',
     defaultConfig: { maxResults: 5 }
   },
   {
@@ -434,7 +434,7 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     docsLabel: 'Get Tavily API key',
     serverUrl: null,
     apiKeyMode: 'required',
-    requiresUrl: false,
+    serverUrlMode: 'none',
     defaultConfig: { maxResults: 5 }
   },
   {
@@ -446,7 +446,7 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     docsLabel: 'Jina Reader Docs',
     serverUrl: null,
     apiKeyMode: 'optional',
-    requiresUrl: false,
+    serverUrlMode: 'none',
     defaultConfig: {}
   }
 ] as const

@@ -21,7 +21,9 @@ export const toolIntegrations = sqliteTable('tool_integrations', {
   apiKeyMode: text('api_key_mode', { enum: ['required', 'optional', 'none'] })
     .notNull()
     .default('required'),
-  requiresUrl: integer('requires_url', { mode: 'boolean' }).notNull().default(false),
+  serverUrlMode: text('server_url_mode', { enum: ['required', 'optional', 'none'] })
+    .notNull()
+    .default('none'),
   apiKey: text('api_key'), // encrypted via encryptText()
   enabled: integer('enabled', { mode: 'boolean' }).notNull().default(false),
   hidden: integer('hidden', { mode: 'boolean' }).notNull().default(false),
