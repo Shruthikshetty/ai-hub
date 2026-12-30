@@ -26,7 +26,7 @@ type SearchToolCardProps = {
 }
 
 /**
- * SearchToolCard displays a search tool integration and allows toggling edit mode
+ * SearchToolCard / Scrape  displays a search tool integration and allows toggling edit mode
  */
 export function SearchToolCard({ data }: SearchToolCardProps) {
   const [isEditing, setIsEditing] = useState(false)
@@ -135,7 +135,7 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
                 return (
                   <Field data-invalid={isInvalid}>
                     <FieldLabel htmlFor={`tool-${data.id}-${field.name}`}>
-                      {isUrlRequired ? 'Server URL' : 'Server URL (Optional)'}
+                      {isUrlRequired ? 'Server URL' : 'Self Deployed URL (Optional)'}
                     </FieldLabel>
                     <Input
                       id={`tool-${data.id}-${field.name}`}
@@ -144,10 +144,12 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
                       value={field.state.value ?? ''}
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
-                      placeholder="https://search.superapps.host"
+                      placeholder="https://<your-domain>.com"
                     />
                     <FieldDescription>
-                      Enter the base URL of your {data.name ?? data.key} instance.
+                      {isUrlRequired
+                        ? `Enter the base URL of your ${data.name ?? data.key} instance.`
+                        : `Optional: enter a custom ${data.name ?? data.key} server URL, or leave blank to use the default cloud endpoint.`}
                     </FieldDescription>
                     {isInvalid && <FieldError errors={field.state.meta.errors} />}
                   </Field>

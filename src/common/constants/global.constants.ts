@@ -459,7 +459,7 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     docsLabel: 'Crawl4AI Docs',
     serverUrl: null,
     apiKeyMode: 'required',
-    serverUrlMode: 'none',
+    serverUrlMode: 'optional',
     defaultConfig: {}
   }
 ] as const
