@@ -69,6 +69,37 @@ type Crawl4AiScrapeResponse = {
   }
 }
 
+type Crawl4AiSelfHostedRequest = {
+  urls: string[]
+  crawler_config?: {
+    type: 'CrawlerRunConfig'
+    params?: {
+      stream?: boolean
+      cache_mode?: 'enabled' | 'bypass' | 'read_only' | 'write_only'
+    }
+  }
+}
+
+type Crawl4AiSelfHostedResponse = {
+  success?: boolean
+  results?: Array<{
+    url?: string
+    success?: boolean
+    markdown?:
+      | string
+      | {
+          raw_markdown?: string
+          fit_markdown?: string
+        }
+    metadata?: {
+      title?: string
+      description?: string
+      [key: string]: unknown
+    }
+    error_message?: string | null
+  }>
+}
+
 // utils --------------------------
 
 /**
@@ -134,8 +165,10 @@ export async function jinaReaderScrape({
 }
 
 /**
- * Perform web scraping using Crawl4AI Toolkit API (`https://api.crawl4ai.com/tools/scrape`).
- * ref:- https://crawl4ai.com/docs/tool-reference
+ * Perform web scraping using Crawl4AI
+ * or a self-hosted Crawl4AI Docker server (`POST <serverUrl>/crawl`).
+ * ref (cloud):- https://crawl4ai.com/docs/tool-reference
+ * ref (self-hosted):- https://docs.crawl4ai.com/core/self-hosting
  */
 export async function crawl4AiScrape({
   url,
@@ -158,13 +191,58 @@ export async function crawl4AiScrape({
   }
 
   try {
-    // call api
+    // custom hosted
+    const customBaseUrl = tool.serverUrl?.trim().replace(/\/+$/, '')
+
+    if (customBaseUrl) {
+      // Self-hosted Crawl4AI Docker server (`POST <baseUrl>/crawl`)
+      const res = await axios.post<
+        Crawl4AiSelfHostedResponse,
+        AxiosResponse<Crawl4AiSelfHostedResponse>,
+        Crawl4AiSelfHostedRequest
+      >(
+        `${customBaseUrl}/crawl`,
+        {
+          urls: [url]
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${apiKey}`,
+            'Content-Type': 'application/json',
+            Accept: 'application/json'
+          },
+          signal
+        }
+      )
+
+      // `/crawl` accepts a batch of URLs, so grab the first (only) result
+      const first = res.data?.results?.[0]
+      if (!first || first.success === false) {
+        throw new Error(first?.error_message || 'Crawl4AI returned no results')
+      }
+
+      // extract content
+      const content =
+        typeof first.markdown === 'string'
+          ? first.markdown
+          : (first.markdown?.fit_markdown ?? first.markdown?.raw_markdown ?? '')
+
+      return {
+        url: first.url ?? url,
+        title: first.metadata?.title,
+        description: first.metadata?.description,
+        content,
+        source: 'crawl4ai-scraping'
+      }
+    }
+
+    // Hosted Crawl4AI Cloud Toolkit (`POST https://api.crawl4ai.com/tools/scrape`)
     const res = await axios.post<
       Crawl4AiScrapeResponse,
       AxiosResponse<Crawl4AiScrapeResponse>,
       Crawl4AiScrapeRequest
     >(
-      tool.serverUrl || 'https://api.crawl4ai.com/tools/scrape',
+      'https://api.crawl4ai.com/tools/scrape',
       {
         url,
         format: 'md',

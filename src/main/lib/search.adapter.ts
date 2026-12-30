@@ -3,6 +3,7 @@ import { decryptText } from '../../common/utils/encryption.util'
 import { DEFAULT_MAX_SEARCH_RESULTS } from '../constants/config.constants'
 import db from '../db'
 import { SearchAdapter, SearchResult } from './create-search-tools'
+import { handleAdapterError } from './error.util'
 
 // types ---------------------
 type NanoGptWebSearchRequest = {
@@ -364,10 +365,7 @@ export async function nanoGptSearch({
       })
       .filter((item): item is SearchResult => item !== null) // filter out any invalid items
   } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(`NanoGPT web search failed (HTTP ${error.message ?? 'network error'}).`)
-    }
-    throw new Error('Something went wrong while searching using nano-gpt.')
+    handleAdapterError(error, 'NanoGPT search')
   }
 }
 /**
@@ -432,10 +430,7 @@ export async function braveSearch({
       })
       .filter((item): item is SearchResult => item !== null)
   } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(`Brave web search failed (HTTP ${error.message ?? 'network error'}).`)
-    }
-    throw new Error('Something went wrong while searching using brave.')
+    handleAdapterError(error, 'Brave search')
   }
 }
 
@@ -509,10 +504,7 @@ export async function ExaSearch({
       })
       .filter((item): item is SearchResult => item !== null)
   } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(`Exa web search failed (HTTP ${error.message ?? 'network error'}).`)
-    }
-    throw new Error('Something went wrong while searching using exa.')
+    handleAdapterError(error, 'Exa search')
   }
 }
 
@@ -583,10 +575,7 @@ export async function firecrawlSearch({
       })
       .filter((item): item is SearchResult => item !== null)
   } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(`Firecrawl web search failed (HTTP ${error.message ?? 'network error'}).`)
-    }
-    throw new Error('Something went wrong while searching using firecrawl.')
+    handleAdapterError(error, 'Firecrawl search')
   }
 }
 
@@ -660,10 +649,7 @@ export async function ninjaChatSearch({
       })
       .filter((item): item is SearchResult => item !== null) // filter out any invalid items
   } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(`Ninja Chat web search failed (HTTP ${error.message ?? 'network error'}).`)
-    }
-    throw new Error('Something went wrong while searching using ninjachat.')
+    handleAdapterError(error, 'Ninja Chat search')
   }
 }
 
@@ -738,10 +724,7 @@ export async function tavilySearch({
       })
       .filter((item): item is SearchResult => item !== null)
   } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(`Tavily web search failed (HTTP ${error.message ?? 'network error'}).`)
-    }
-    throw new Error('Something went wrong while searching using tavily.')
+    handleAdapterError(error, 'Tavily search')
   }
 }
 
@@ -796,10 +779,7 @@ export async function searxngSearch({
       })
       .filter((item): item is SearchResult => item !== null)
   } catch (error) {
-    if (axios.isAxiosError(error)) {
-      throw new Error(`SearXNG web search failed (HTTP ${error.message ?? 'network error'}).`)
-    }
-    throw new Error('Something went wrong while searching using SearXNG.')
+    handleAdapterError(error, 'SearXNG search')
   }
 }
 
