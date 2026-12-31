@@ -10,7 +10,15 @@ import { DEFAULT_MAX_SCRAPE_LENGTH, DEFAULT_SCRAPE_TIMEOUT } from '../constants/
 // schemas ----------------
 
 export const scrapeToolInputSchema = z.object({
-  url: z.url('u must provide a valid url').describe('the url to be scraped')
+  url: z.url('u must provide a valid url').describe('the url to be scraped'),
+  part: z
+    .number()
+    .int()
+    .min(1)
+    .optional()
+    .describe(
+      'part number for long pages (defaults to 1). Check totalParts in the response. only read parts if the received data dose not suffice the required data to anser the user , us this keeping in mind efficiency'
+    )
 })
 
 // types ----------------
@@ -27,7 +35,9 @@ export type ScrapeResult = {
   description?: string
   content: string // extracted body (markdown)
   source?: string //'jina-reader' | 'crawl4ai-scraping'
-  truncated?: boolean // tells the model content was cut off
+  part?: number // current 1-based part returned
+  totalParts?: number // total number of parts available
+  hasMore?: boolean // true if more parts remain after this one
 }
 
 export type ScrapeAdapter = {
@@ -47,7 +57,7 @@ export function createExternalWebScrapingTool(
     description:
       'scrape a certain web page given a url , send the url u want to scrap to find more details on the content Note if the page is truncated its due to a max limit do not retry check if the fetched info is enough',
     inputSchema: scrapeToolInputSchema,
-    execute: async ({ url }) => {
+    execute: async ({ url, part = 1 }) => {
       try {
         const result = await adapter.scrape(
           {
@@ -55,12 +65,20 @@ export function createExternalWebScrapingTool(
           },
           AbortSignal.timeout(DEFAULT_SCRAPE_TIMEOUT)
         )
-        // truncate payload and send truncated flag @TODO currently not configure if making configurable will move to adapter level
-        const truncated = result.content.length > DEFAULT_MAX_SCRAPE_LENGTH
+
+        // split into parts
+        const totalParts = Math.max(1, Math.ceil(result.content.length / DEFAULT_MAX_SCRAPE_LENGTH))
+        const safePart = Math.min(part, totalParts) // clipping to safe last part
+
+        const start = (safePart - 1) * DEFAULT_MAX_SCRAPE_LENGTH
+        const end = start + DEFAULT_MAX_SCRAPE_LENGTH
+        const content = result.content.slice(start, end)
+
         return {
           ...result,
-          content: truncated ? result.content.slice(0, DEFAULT_MAX_SCRAPE_LENGTH) : result.content,
-          truncated
+          content: content,
+          totalParts,
+          hasMore: safePart < totalParts
         }
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'Unknown error' // depends on the provider

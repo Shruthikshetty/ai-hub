@@ -1,7 +1,7 @@
 import db from '../db'
 import { connectors, models } from '../db/schema'
 import { eq } from 'drizzle-orm'
-import { CONNECTOR_SERVICES } from '../constants/config.constants'
+import { CONNECTOR_SERVICES } from '../services'
 import { mcpService } from '../services/mcp/mcp.service'
 import { fetchAndSyncModelCatalog } from './model-catalog-sync'
 import { MODEL_RESYNC_DAYS } from '../../common/constants/config.constants'

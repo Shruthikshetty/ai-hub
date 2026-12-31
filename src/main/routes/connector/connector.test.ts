@@ -6,7 +6,7 @@ import router from '../connector/connector.index'
 import { assertHasData } from '../../test/test-utils'
 import { TEST_DATA } from '../../test/test-data'
 import * as HTTP_STATUS_CODES from '../../constants/http-status-codes.constants'
-import { CONNECTOR_SERVICES } from '../../constants/config.constants'
+import { CONNECTOR_SERVICES } from '../../services'
 
 describe('connector route ', () => {
   beforeAll(async () => {

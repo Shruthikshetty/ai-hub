@@ -133,6 +133,10 @@ export async function jinaReaderScrape({
     }
   }
 
+  // check cache first
+  const cached = scrapeCache.get(url)
+  if (cached) return cached
+
   try {
     // call api
     const res = await axios.post<
@@ -156,13 +160,17 @@ export async function jinaReaderScrape({
     // get the response
     const data = res.data?.data
     // return response in required format
-    return {
+    const result: ScrapeResult = {
       url: data?.url ?? url,
       title: data?.title,
       description: data?.description,
       content: data?.content ?? '',
       source: 'jina-reader'
     }
+
+    // append to cache
+    scrapeCache.set(url, result)
+    return result
   } catch (error) {
     handleAdapterError(error, 'Jina Reader')
   }

@@ -247,8 +247,7 @@ export async function getProviderInstanceModel({
     case 'openai': // fall back as default
     default: {
       const openaiInstance = createOpenAI({
-        apiKey,
-        baseURL: 'https://openai.vocareum.com/v1'
+        apiKey
       })
       return openaiInstance
     }
