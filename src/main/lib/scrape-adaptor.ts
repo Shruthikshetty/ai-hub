@@ -3,6 +3,7 @@ import { decryptText } from '../../common/utils/encryption.util'
 import db from '../db'
 import { ScrapeAdapter, ScrapeRequest, ScrapeResult } from './create-scrape-tool'
 import { handleAdapterError } from './error.util'
+import { MemoryCache } from './memory-cache.util'
 
 // types ---------------------
 
@@ -100,6 +101,9 @@ type Crawl4AiSelfHostedResponse = {
   }>
 }
 
+// store crete a cache store for scraping
+const scrapeCache = new MemoryCache<ScrapeResult>()
+
 // utils --------------------------
 
 /**
@@ -190,6 +194,10 @@ export async function crawl4AiScrape({
     throw new Error('Failed to read CrawlAi api key from db')
   }
 
+  // check cache first
+  const cached = scrapeCache.get(url)
+  if (cached) return cached
+
   try {
     // custom hosted
     const customBaseUrl = tool.serverUrl?.trim().replace(/\/+$/, '')
@@ -227,13 +235,16 @@ export async function crawl4AiScrape({
           ? first.markdown
           : (first.markdown?.fit_markdown ?? first.markdown?.raw_markdown ?? '')
 
-      return {
+      const result = {
         url: first.url ?? url,
         title: first.metadata?.title,
         description: first.metadata?.description,
         content,
         source: 'crawl4ai-scraping'
       }
+      // append to cache
+      scrapeCache.set(url, result)
+      return result
     }
 
     // Hosted Crawl4AI Cloud Toolkit (`POST https://api.crawl4ai.com/tools/scrape`)
@@ -261,13 +272,17 @@ export async function crawl4AiScrape({
     // get the response
     const data = res.data?.data
     // return response in required format
-    return {
+    const result = {
       url,
       title: data?.metadata?.title,
       description: data?.metadata?.description,
       content: data?.markdown ?? '',
       source: 'crawl4ai-scraping'
     }
+
+    // append to cache
+    scrapeCache.set(url, result)
+    return result
   } catch (error) {
     handleAdapterError(error, 'Crawl4Ai scrape')
   }
