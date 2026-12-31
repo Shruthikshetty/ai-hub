@@ -11,11 +11,13 @@ import { DEFAULT_MAX_SCRAPE_LENGTH, DEFAULT_SCRAPE_TIMEOUT } from '../constants/
 
 export const scrapeToolInputSchema = z.object({
   url: z.url('u must provide a valid url').describe('the url to be scraped'),
-  format: z
-    .enum(['markdown', 'text'])
+  part: z
+    .number()
+    .int()
+    .min(1)
     .optional()
     .describe(
-      'use markdown by default for structure use text if plain text is required when markdown is not clear'
+      'part number for long pages (defaults to 1). Check totalParts in the response. only read parts if the received data dose not suffice the required data to anser the user , us this keeping in mind efficiency'
     )
 })
 
@@ -23,7 +25,6 @@ export const scrapeToolInputSchema = z.object({
 
 export type ScrapeRequest = {
   url: string
-  format?: 'markdown' | 'text' // default to 'markdown'
 }
 
 export type ScrapeToolInput = z.infer<typeof scrapeToolInputSchema>
@@ -32,9 +33,11 @@ export type ScrapeResult = {
   url: string // final URL
   title?: string
   description?: string
-  content: string // extracted body (markdown or text)
-  source?: string //'jina-reader' | 'crawl4ai'
-  truncated?: boolean // tells the model content was cut off
+  content: string // extracted body (markdown)
+  source?: string //'jina-reader' | 'crawl4ai-scraping'
+  part?: number // current 1-based part returned
+  totalParts?: number // total number of parts available
+  hasMore?: boolean // true if more parts remain after this one
 }
 
 export type ScrapeAdapter = {
@@ -54,21 +57,28 @@ export function createExternalWebScrapingTool(
     description:
       'scrape a certain web page given a url , send the url u want to scrap to find more details on the content Note if the page is truncated its due to a max limit do not retry check if the fetched info is enough',
     inputSchema: scrapeToolInputSchema,
-    execute: async ({ url, format }) => {
+    execute: async ({ url, part = 1 }) => {
       try {
         const result = await adapter.scrape(
           {
-            url,
-            format: format ?? 'markdown'
+            url
           },
           AbortSignal.timeout(DEFAULT_SCRAPE_TIMEOUT)
         )
-        // truncate payload and send truncated flag @TODO currently not configure if making configurable will move to adapter level
-        const truncated = result.content.length > DEFAULT_MAX_SCRAPE_LENGTH
+
+        // split into parts
+        const totalParts = Math.max(1, Math.ceil(result.content.length / DEFAULT_MAX_SCRAPE_LENGTH))
+        const safePart = Math.min(part, totalParts) // clipping to safe last part
+
+        const start = (safePart - 1) * DEFAULT_MAX_SCRAPE_LENGTH
+        const end = start + DEFAULT_MAX_SCRAPE_LENGTH
+        const content = result.content.slice(start, end)
+
         return {
           ...result,
-          content: truncated ? result.content.slice(0, DEFAULT_MAX_SCRAPE_LENGTH) : result.content,
-          truncated
+          content: content,
+          totalParts,
+          hasMore: safePart < totalParts
         }
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'Unknown error' // depends on the provider

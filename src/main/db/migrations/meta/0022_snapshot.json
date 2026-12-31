@@ -945,14 +945,6 @@
           "notNull": false,
           "autoincrement": false
         },
-        "requires_api_key": {
-          "name": "requires_api_key",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "autoincrement": false,
-          "default": true
-        },
         "api_key_mode": {
           "name": "api_key_mode",
           "type": "text",
@@ -961,13 +953,13 @@
           "autoincrement": false,
           "default": "'required'"
         },
-        "requires_url": {
-          "name": "requires_url",
-          "type": "integer",
+        "server_url_mode": {
+          "name": "server_url_mode",
+          "type": "text",
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "default": false
+          "default": "'none'"
         },
         "api_key": {
           "name": "api_key",

@@ -52,7 +52,7 @@ export async function seed(): Promise<void> {
             siteUrl: tool.siteUrl,
             serverUrl: tool.serverUrl,
             apiKeyMode: tool.apiKeyMode,
-            requiresUrl: tool.requiresUrl,
+            serverUrlMode: tool.serverUrlMode,
             config: tool.defaultConfig
           })
           .onConflictDoNothing()

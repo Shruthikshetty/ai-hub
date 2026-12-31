@@ -20,7 +20,7 @@ import { MistralProvider } from '@ai-sdk/mistral'
 import { isSearchProviderCompatible } from '../../common/utils/search-provider.util'
 import { createExternalSearchTool, SearchAdapter } from './create-search-tools'
 import { createExternalWebScrapingTool, ScrapeAdapter } from './create-scrape-tool'
-import { jinaReaderScrapeAdapter } from './scrape-adaptor'
+import { crawl4AiScrapeAdapter, jinaReaderScrapeAdapter } from './scrape-adaptor'
 import {
   braveSearchAdapter,
   nanoGptSearchAdapter,
@@ -43,7 +43,8 @@ const EXTERNAL_SEARCH_ADAPTERS: Record<string, SearchAdapter> = {
 }
 
 const EXTERNAL_SCRAPE_ADAPTERS: Record<string, ScrapeAdapter> = {
-  'jina-reader': jinaReaderScrapeAdapter
+  'jina-reader': jinaReaderScrapeAdapter,
+  'crawl4ai-scraping': crawl4AiScrapeAdapter
 }
 
 // types ------------------------------

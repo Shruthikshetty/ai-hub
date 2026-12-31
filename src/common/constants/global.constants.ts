@@ -372,7 +372,8 @@ export const TOOL_INTEGRATION_KEYS = [
   'firecrawl',
   'searxng',
   'tavily',
-  'jina-reader'
+  'jina-reader',
+  'crawl4ai-scraping'
 ] as const
 export const EXA_SEARCH_TYPES = ['auto', 'neural', 'keyword'] as const
 
@@ -386,7 +387,7 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     docsLabel: 'Get Brave API key',
     serverUrl: null,
     apiKeyMode: 'required',
-    requiresUrl: false,
+    serverUrlMode: 'none',
     defaultConfig: { maxResults: 5 }
   },
   {
@@ -398,7 +399,7 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     docsLabel: 'Get Exa API key',
     serverUrl: null,
     apiKeyMode: 'required',
-    requiresUrl: false,
+    serverUrlMode: 'none',
     defaultConfig: { maxResults: 5, exaType: 'auto' }
   },
   {
@@ -410,7 +411,7 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     docsLabel: 'Get Firecrawl API key',
     serverUrl: null,
     apiKeyMode: 'required',
-    requiresUrl: false,
+    serverUrlMode: 'none',
     defaultConfig: { maxResults: 5 }
   },
   {
@@ -422,7 +423,7 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     docsLabel: 'SearXNG Docs',
     serverUrl: null,
     apiKeyMode: 'none',
-    requiresUrl: true,
+    serverUrlMode: 'required',
     defaultConfig: { maxResults: 5 }
   },
   {
@@ -434,7 +435,7 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     docsLabel: 'Get Tavily API key',
     serverUrl: null,
     apiKeyMode: 'required',
-    requiresUrl: false,
+    serverUrlMode: 'none',
     defaultConfig: { maxResults: 5 }
   },
   {
@@ -446,7 +447,19 @@ export const TOOL_INTEGRATIONS_DEFAULT_DETAILS = [
     docsLabel: 'Jina Reader Docs',
     serverUrl: null,
     apiKeyMode: 'optional',
-    requiresUrl: false,
+    serverUrlMode: 'none',
+    defaultConfig: {}
+  },
+  {
+    key: 'crawl4ai-scraping',
+    name: 'Crawl4AI',
+    category: 'scrape',
+    description: 'Web scraping API that converts any URL into clean, LLM-ready markdown.',
+    siteUrl: 'https://crawl4ai.com/',
+    docsLabel: 'Crawl4AI Docs',
+    serverUrl: null,
+    apiKeyMode: 'required',
+    serverUrlMode: 'optional',
     defaultConfig: {}
   }
 ] as const

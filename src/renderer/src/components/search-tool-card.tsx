@@ -26,7 +26,7 @@ type SearchToolCardProps = {
 }
 
 /**
- * SearchToolCard displays a search tool integration and allows toggling edit mode
+ * SearchToolCard / Scrape  displays a search tool integration and allows toggling edit mode
  */
 export function SearchToolCard({ data }: SearchToolCardProps) {
   const [isEditing, setIsEditing] = useState(false)
@@ -55,6 +55,8 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
   // form for updating the tool integration
   const showApiKeyField = data.apiKeyMode !== 'none'
   const isApiKeyRequired = data.apiKeyMode === 'required'
+  const showUrlField = data.serverUrlMode !== 'none'
+  const isUrlRequired = data.serverUrlMode === 'required'
   const form = useForm({
     defaultValues: {
       apiKey: data.apiKey ?? '',
@@ -64,7 +66,7 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
       onSubmit: createToolIntegrationFormValidationSchema({
         hasExistingApiKey: Boolean(data.apiKey),
         apiKeyMode: data.apiKeyMode,
-        requiresUrl: data.requiresUrl
+        serverUrlMode: data.serverUrlMode
       })
     },
     onSubmit: ({ value }) => {
@@ -83,7 +85,7 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
       }
 
       const hasKeyChange = 'apiKey' in apiKeyPayload
-      const hasUrlChange = data.requiresUrl && trimmedUrl !== (data.serverUrl ?? '')
+      const hasUrlChange = showUrlField && trimmedUrl !== (data.serverUrl ?? '')
 
       // if already enabled and nothing changed, close without making a request
       if (data.enabled && !hasKeyChange && !hasUrlChange) {
@@ -97,7 +99,7 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
           id: data.id,
           data: {
             ...apiKeyPayload,
-            ...(data.requiresUrl ? { serverUrl: trimmedUrl } : {}),
+            ...(showUrlField ? { serverUrl: trimmedUrl } : {}),
             enabled: true
           }
         },
@@ -126,13 +128,15 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
             </Badge>
           </div>
 
-          {data.requiresUrl ? (
+          {showUrlField ? (
             <form.Field name="serverUrl">
               {(field) => {
                 const isInvalid = field.state.meta.isTouched && !field.state.meta.isValid
                 return (
                   <Field data-invalid={isInvalid}>
-                    <FieldLabel htmlFor={`tool-${data.id}-${field.name}`}>Server URL</FieldLabel>
+                    <FieldLabel htmlFor={`tool-${data.id}-${field.name}`}>
+                      {isUrlRequired ? 'Server URL' : 'Self Deployed URL (Optional)'}
+                    </FieldLabel>
                     <Input
                       id={`tool-${data.id}-${field.name}`}
                       name={field.name}
@@ -140,10 +144,12 @@ function EditForm({ data, onClose }: { data: ToolIntegrationItem; onClose: () =>
                       value={field.state.value ?? ''}
                       onBlur={field.handleBlur}
                       onChange={(e) => field.handleChange(e.target.value)}
-                      placeholder="https://search.superapps.host"
+                      placeholder="https://<your-domain>.com"
                     />
                     <FieldDescription>
-                      Enter the base URL of your {data.name ?? data.key} instance.
+                      {isUrlRequired
+                        ? `Enter the base URL of your ${data.name ?? data.key} instance.`
+                        : `Optional: enter a custom ${data.name ?? data.key} server URL, or leave blank to use the default cloud endpoint.`}
                     </FieldDescription>
                     {isInvalid && <FieldError errors={field.state.meta.errors} />}
                   </Field>
@@ -258,7 +264,7 @@ function DisplayDetails({ data, onEdit }: { data: ToolIntegrationItem; onEdit: (
       data: {
         enabled: false,
         ...(data.apiKeyMode !== 'none' ? { apiKey: null } : {}),
-        ...(data.requiresUrl ? { serverUrl: null } : {}),
+        ...(data.serverUrlMode !== 'none' ? { serverUrl: null } : {}),
         hidden: false,
         ...(defaultConfig ? { config: defaultConfig } : {})
       }
@@ -357,9 +363,14 @@ function DisplayDetails({ data, onEdit }: { data: ToolIntegrationItem; onEdit: (
           {data.description ? (
             <p className="text-sm text-muted-foreground pb-2">{data.description}</p>
           ) : null}
-          {data.requiresUrl ? (
+          {data.serverUrlMode !== 'none' ? (
             <p className="text-sm text-muted-foreground break-all">
-              <b>Server URL:</b> {data.serverUrl ? data.serverUrl : 'No server URL configured'}
+              <b>Server URL:</b>{' '}
+              {data.serverUrl
+                ? data.serverUrl
+                : data.serverUrlMode === 'required'
+                  ? 'No server URL configured'
+                  : 'Optional (uses default)'}
             </p>
           ) : null}
           {data.apiKeyMode !== 'none' ? (
